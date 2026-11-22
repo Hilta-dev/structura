@@ -149,8 +149,7 @@ export default function LinkedListControls() {
         <button onClick={() => store.doTraverse()} style={ghostBtn}>Traverse</button>
         <button onClick={handleFind}               style={ghostBtn}>Find</button>
 
-        <button onClick={() => store.example()} style={ghostBtn}>Example</button>
-        <button onClick={() => store.clear()}   style={{ ...ghostBtn, color: 'var(--text-dim)' }}>Clear</button>
+        <button onClick={() => store.clear()} style={{ ...ghostBtn, color: 'var(--text-dim)' }}>Clear</button>
 
         <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--text-muted)', marginLeft: 4 }}>
           Size

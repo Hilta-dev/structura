@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLinkedListStore } from '../store/useLinkedListStore';
 
-// ── Demo preset: 12 → 27 → 36 ────────────────────────────────────────────
-const DEMO_VALUES = [12, 27, 36];
 const DEFAULT_VAL = 42;
 
 // ── Step chip labels ──────────────────────────────────────────────────────
@@ -67,14 +65,6 @@ export default function InsertHeadWalkthrough() {
 
   const counters = active ? (walkSteps[walkIndex]?.counters ?? { visited: 0, changes: 0 }) : { visited: 0, changes: 0 };
 
-  // Load demo on first mount
-  const mountedRef = useRef(false);
-  useEffect(() => {
-    if (mountedRef.current) return;
-    mountedRef.current = true;
-    loadDemo();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
   // Auto-advance when playing
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => {
@@ -85,13 +75,8 @@ export default function InsertHeadWalkthrough() {
   }, [walkPlaying, store]);
 
   // ── Helpers ──────────────────────────────────────────────────────────────
-  function loadDemo() {
+  function handleClear() {
     store.clear();
-    for (const v of DEMO_VALUES) store.doInsertAtEnd(v);
-  }
-
-  function resetExample() {
-    loadDemo();
     setInputVal(String(DEFAULT_VAL));
   }
 
@@ -131,8 +116,8 @@ export default function InsertHeadWalkthrough() {
           + Insert {inputVal || '…'} at head
         </button>
 
-        <button onClick={resetExample} style={ghostBtn}>
-          ↺ Reset example
+        <button onClick={handleClear} style={ghostBtn}>
+          Clear
         </button>
 
         <span style={{ marginLeft: 'auto', display: 'flex', gap: 16, fontSize: 10, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-dim)', flexShrink: 0 }}>

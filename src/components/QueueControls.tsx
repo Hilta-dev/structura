@@ -10,8 +10,7 @@ import {
   isEmptyPseudocode,
 } from '../lessons/queuePseudocode';
 
-const EXAMPLE_VALUES = [4, 7, 2, 9, 1];
-const SIZE_OPTIONS   = Array.from({ length: 10 }, (_, i) => i + 3);
+const SIZE_OPTIONS = Array.from({ length: 10 }, (_, i) => i + 3);
 
 const inputStyle: React.CSSProperties = {
   background:   'var(--surface-2)',
@@ -103,32 +102,6 @@ export default function QueueControls() {
   function handlePeek()    { commitOp(peek(items, front, rear, capacity),    peekPseudocode);    }
   function handleIsEmpty() { commitOp(isEmpty(items, front, rear, capacity), isEmptyPseudocode); }
 
-  function handleExample() {
-    let curItems: QueueItem[] = [];
-    let curFront = 0;
-    let curRear  = -1;
-    let allSteps: ReturnType<typeof enqueue> = [];
-    for (const val of EXAMPLE_VALUES) {
-      const result = enqueue(curItems, curFront, curRear, capacity, val);
-      allSteps = [...allSteps, ...result];
-      const last = result[result.length - 1];
-      if (last.error) break;
-      const v = last.view as QueueView;
-      curItems = v.items;
-      curFront = v.front;
-      curRear  = v.rear;
-    }
-    loadSteps(allSteps, enqueuePseudocode);
-    play();
-    const finalLast = allSteps[allSteps.length - 1];
-    if (!finalLast.error) {
-      const v = finalLast.view as QueueView;
-      setItems(v.items);
-      setFront(v.front);
-      setRear(v.rear);
-    }
-  }
-
   function handleClear() {
     setItems([]);
     setFront(0);
@@ -159,12 +132,11 @@ export default function QueueControls() {
         style={{ ...inputStyle, width: 100 }}
       />
 
-      <button onClick={handleEnqueue}  style={primaryBtn}>Enqueue</button>
-      <button onClick={handleDequeue}  style={ghostBtn}>Dequeue</button>
-      <button onClick={handlePeek}     style={ghostBtn}>Peek</button>
-      <button onClick={handleIsEmpty}  style={ghostBtn}>isEmpty</button>
-      <button onClick={handleExample}  style={ghostBtn}>Example</button>
-      <button onClick={handleClear}    style={{ ...ghostBtn, color: 'var(--text-dim)' }}>Clear</button>
+      <button onClick={handleEnqueue} style={primaryBtn}>Enqueue</button>
+      <button onClick={handleDequeue} style={ghostBtn}>Dequeue</button>
+      <button onClick={handlePeek}    style={ghostBtn}>Peek</button>
+      <button onClick={handleIsEmpty} style={ghostBtn}>isEmpty</button>
+      <button onClick={handleClear}   style={{ ...ghostBtn, color: 'var(--text-dim)' }}>Clear</button>
 
       <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--text-muted)', marginLeft: 4 }}>
         Size

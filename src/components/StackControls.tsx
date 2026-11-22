@@ -5,8 +5,7 @@ import type { StackView } from '../engine/types';
 import { usePlaygroundStore } from '../store/usePlaygroundStore';
 import { pushPseudocode, popPseudocode, peekPseudocode } from '../lessons/stackPseudocode';
 
-const EXAMPLE_VALUES = [5, 2, 3, 9, 8];
-const SIZE_OPTIONS   = Array.from({ length: 10 }, (_, i) => i + 3);
+const SIZE_OPTIONS = Array.from({ length: 10 }, (_, i) => i + 3);
 
 const inputStyle: React.CSSProperties = {
   background:   'var(--surface-2)',
@@ -85,14 +84,6 @@ export default function StackControls() {
   function handlePeek() { commitOperation(peek(items, capacity), peekPseudocode); }
   function handleClear() { setItems([]); loadSteps([], []); }
 
-  function handleExample() {
-    const allSteps = pushValues(EXAMPLE_VALUES, capacity, []);
-    loadSteps(allSteps, pushPseudocode);
-    play();
-    const finalLast = allSteps[allSteps.length - 1];
-    if (!finalLast.error) setItems((finalLast.view as StackView).items);
-  }
-
   function handleSizeChange(newCap: number) {
     setItems([]);
     setCapacity(newCap);
@@ -115,11 +106,10 @@ export default function StackControls() {
         style={{ ...inputStyle, width: 100 }}
       />
 
-      <button onClick={handlePush}    style={primaryBtn}>Push</button>
-      <button onClick={handlePop}     style={ghostBtn}>Pop</button>
-      <button onClick={handlePeek}    style={ghostBtn}>Peek</button>
-      <button onClick={handleExample} style={ghostBtn}>Example</button>
-      <button onClick={handleClear}   style={{ ...ghostBtn, color: 'var(--text-dim)' }}>Clear</button>
+      <button onClick={handlePush}  style={primaryBtn}>Push</button>
+      <button onClick={handlePop}   style={ghostBtn}>Pop</button>
+      <button onClick={handlePeek}  style={ghostBtn}>Peek</button>
+      <button onClick={handleClear} style={{ ...ghostBtn, color: 'var(--text-dim)' }}>Clear</button>
 
       <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--text-muted)', marginLeft: 4 }}>
         Size
