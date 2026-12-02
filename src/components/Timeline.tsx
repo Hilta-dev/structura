@@ -3,22 +3,6 @@ import { usePlaygroundStore } from '../store/usePlaygroundStore';
 
 const SPEED_OPTIONS = [0.5, 1, 2, 4];
 
-const btn: React.CSSProperties = {
-  display:        'flex',
-  alignItems:     'center',
-  justifyContent: 'center',
-  width:          28,
-  height:         28,
-  border:         '1px solid var(--border)',
-  borderRadius:   'var(--r-sm)',
-  background:     'var(--surface-2)',
-  color:          'var(--text)',
-  fontSize:       12,
-  cursor:         'pointer',
-  flexShrink:     0,
-  transition:     'background 0.1s',
-};
-
 export default function Timeline() {
   const steps       = usePlaygroundStore((s) => s.steps);
   const currentStep = usePlaygroundStore((s) => s.currentStep);
@@ -41,9 +25,6 @@ export default function Timeline() {
     return () => clearInterval(id);
   }, [isPlaying, speed, next]);
 
-  const disabled = (cond: boolean): React.CSSProperties =>
-    cond ? { opacity: 0.3, cursor: 'default' } : {};
-
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
       {/* Label */}
@@ -53,9 +34,9 @@ export default function Timeline() {
 
       {/* Prev */}
       <button
+        className="btn-icon"
         onClick={prev}
         disabled={total === 0 || currentStep === 0}
-        style={{ ...btn, ...disabled(total === 0 || currentStep === 0) }}
         title="Previous step"
       >
         ◀
@@ -63,9 +44,10 @@ export default function Timeline() {
 
       {/* Play / Pause */}
       <button
+        className="btn-primary"
         onClick={isPlaying ? pause : play}
         disabled={total === 0 || atEnd}
-        style={{ ...btn, ...disabled(total === 0 || atEnd), background: 'var(--accent)', border: '1px solid var(--accent)', color: 'var(--accent-text)' }}
+        style={{ width: 28, height: 28, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         title={isPlaying ? 'Pause' : 'Play'}
       >
         {isPlaying ? '⏸' : '▶'}
@@ -73,9 +55,9 @@ export default function Timeline() {
 
       {/* Next */}
       <button
+        className="btn-icon"
         onClick={next}
         disabled={total === 0 || atEnd}
-        style={{ ...btn, ...disabled(total === 0 || atEnd) }}
         title="Next step"
       >
         ▶|
@@ -89,7 +71,8 @@ export default function Timeline() {
         value={currentStep}
         onChange={(e) => goTo(Number(e.target.value))}
         disabled={total === 0}
-        style={{ flex: 1, accentColor: 'var(--accent)', cursor: total === 0 ? 'default' : 'pointer' }}
+        className="tm-range"
+        style={{ '--pct': total <= 1 ? '0%' : `${(currentStep / (total - 1)) * 100}%` } as React.CSSProperties}
       />
 
       {/* Step counter */}
@@ -102,7 +85,7 @@ export default function Timeline() {
         value={speed}
         onChange={(e) => setSpeed(Number(e.target.value))}
         style={{
-          background:   'var(--surface-2)',
+          background:   'var(--bg2)',
           border:       '1px solid var(--border)',
           borderRadius: 'var(--r-sm)',
           color:        'var(--text)',

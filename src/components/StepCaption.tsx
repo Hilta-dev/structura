@@ -15,7 +15,7 @@ type Structure = 'linkedlist' | 'stack' | 'queue';
 
 type Props = { structure: Structure };
 
-// ── Animated text hook ──────────────────────────────────────────────────────
+// animated text hook – fades on step change
 // Returns the opacity to apply; triggers a 150 ms fade when `key` changes.
 function useFadeKey(key: string): number {
   const [opacity, setOpacity] = useState(1);
@@ -39,7 +39,7 @@ function useFadeKey(key: string): number {
   return opacity;
 }
 
-// ── Chip element ────────────────────────────────────────────────────────────
+// chip element
 function ChipEl({ chip, error }: { chip: Chip; error: boolean }) {
   return (
     <span
@@ -66,7 +66,7 @@ function ChipEl({ chip, error }: { chip: Chip; error: boolean }) {
   );
 }
 
-// ── Stack / Queue caption (uses usePlaygroundStore) ─────────────────────────
+// stack / queue caption
 function PlaygroundCaption({ structure }: { structure: 'stack' | 'queue' }) {
   const steps       = usePlaygroundStore((s) => s.steps);
   const currentStep = usePlaygroundStore((s) => s.currentStep);
@@ -104,11 +104,12 @@ function PlaygroundCaption({ structure }: { structure: 'stack' | 'queue' }) {
   );
 }
 
-// ── Linked-list caption (uses useLinkedListStore) ───────────────────────────
+// linked-list caption
 function LinkedListCaption() {
-  const walkSteps = useLinkedListStore((s) => s.walkSteps);
-  const walkIndex = useLinkedListStore((s) => s.walkIndex);
-  const pseudocode = useLinkedListStore((s) => s.pseudocode);
+  const walkSteps      = useLinkedListStore((s) => s.walkSteps);
+  const walkIndex      = useLinkedListStore((s) => s.walkIndex);
+  const walkStarted    = useLinkedListStore((s) => s.walkStarted);
+  const operationLabel = useLinkedListStore((s) => s.operationLabel);
 
   const total = walkSteps.length;
   const step  = total > 0 ? walkSteps[walkIndex] : null;
@@ -118,16 +119,15 @@ function LinkedListCaption() {
   const isError      = errorMsg !== null;
   const displayText  = errorMsg ?? explanation;
 
-  const operationName = pseudocode.length > 0
-    ? inferOperationName(pseudocode, 'Insert at Head')
-    : 'Insert at Head';
+  const operationName = operationLabel || 'Operation';
 
-  const chips: Chip[] = step ? linkedListChips(step) : [];
+  const chips: Chip[] = step ? linkedListChips(step, walkIndex + 1, total) : [];
 
   const fadeKey = `${walkIndex}:${displayText}`;
   const opacity = useFadeKey(fadeKey);
 
-  if (total === 0) return null;
+  // hide until the user has navigated at least once
+  if (total === 0 || !walkStarted) return null;
 
   return (
     <CaptionCard
@@ -142,7 +142,7 @@ function LinkedListCaption() {
   );
 }
 
-// ── Shared card UI ──────────────────────────────────────────────────────────
+// shared card UI
 type CardProps = {
   stepNum:       number;
   total:         number;
@@ -239,7 +239,7 @@ function CaptionCard({
   );
 }
 
-// ── Root export ─────────────────────────────────────────────────────────────
+// root export
 export default function StepCaption({ structure }: Props) {
   if (structure === 'linkedlist') return <LinkedListCaption />;
   return <PlaygroundCaption structure={structure} />;

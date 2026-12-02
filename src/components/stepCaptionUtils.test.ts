@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { inferOperationName, stackChips, queueChips, linkedListChips } from './stepCaptionUtils';
 import type { Step } from '../engine/types';
 
-// ── helpers ────────────────────────────────────────────────────────────────
+// helpers
 
 function stackStep(overrides: Partial<Step> = {}): Step {
   return {
@@ -48,7 +48,7 @@ function linkedListStep(overrides: Partial<Step> = {}): Step {
   };
 }
 
-// ── inferOperationName ─────────────────────────────────────────────────────
+// inferOperationName
 
 describe('inferOperationName', () => {
   it('extracts function name from "push(data){"', () => {
@@ -88,7 +88,7 @@ describe('inferOperationName', () => {
   });
 });
 
-// ── stackChips ────────────────────────────────────────────────────────────
+// stackChips
 
 describe('stackChips', () => {
   it('returns top, size, capacity chips', () => {
@@ -123,7 +123,7 @@ describe('stackChips', () => {
   });
 });
 
-// ── queueChips ────────────────────────────────────────────────────────────
+// queueChips
 
 describe('queueChips', () => {
   it('returns front, rear, size, capacity chips', () => {
@@ -161,21 +161,28 @@ describe('queueChips', () => {
   });
 });
 
-// ── linkedListChips ───────────────────────────────────────────────────────
+// linkedListChips
 
 describe('linkedListChips', () => {
-  it('returns head, tail, length chips', () => {
+  it('returns HEAD, TAIL, LENGTH chips (no stepNum)', () => {
     const chips = linkedListChips(linkedListStep());
     const labels = chips.map((c) => c.label);
     expect(labels).toEqual(['HEAD', 'TAIL', 'LENGTH']);
   });
 
-  it('head value is the data of the head node', () => {
-    expect(linkedListChips(linkedListStep()).find((c) => c.label === 'HEAD')?.value).toBe('5');
+  it('returns STEP, HEAD, TAIL, LENGTH chips when stepNum/total provided', () => {
+    const chips = linkedListChips(linkedListStep(), 2, 5);
+    const labels = chips.map((c) => c.label);
+    expect(labels).toEqual(['STEP', 'HEAD', 'TAIL', 'LENGTH']);
+    expect(chips.find((c) => c.label === 'STEP')?.value).toBe('2 / 5');
   });
 
-  it('tail value is the data of the node with next = null', () => {
-    expect(linkedListChips(linkedListStep()).find((c) => c.label === 'TAIL')?.value).toBe('10');
+  it('head value is the address (id) of the head node', () => {
+    expect(linkedListChips(linkedListStep()).find((c) => c.label === 'HEAD')?.value).toBe('n1');
+  });
+
+  it('tail value is the address (id) of the last node', () => {
+    expect(linkedListChips(linkedListStep()).find((c) => c.label === 'TAIL')?.value).toBe('n2');
   });
 
   it('length equals nodes.length', () => {
@@ -191,7 +198,7 @@ describe('linkedListChips', () => {
     expect(chips.find((c) => c.label === 'TAIL')?.value).toBe('null');
   });
 
-  it('single-node list: head and tail are the same node data', () => {
+  it('single-node list: head and tail show the same node address', () => {
     const step = linkedListStep({
       view: {
         kind: 'linkedList',
@@ -201,12 +208,43 @@ describe('linkedListChips', () => {
       },
     });
     const chips = linkedListChips(step);
-    expect(chips.find((c) => c.label === 'HEAD')?.value).toBe('42');
-    expect(chips.find((c) => c.label === 'TAIL')?.value).toBe('42');
+    expect(chips.find((c) => c.label === 'HEAD')?.value).toBe('n1');
+    expect(chips.find((c) => c.label === 'TAIL')?.value).toBe('n1');
   });
 
   it('returns empty array for non-linkedList view', () => {
     const step = stackStep();
     expect(linkedListChips(step)).toEqual([]);
+  });
+
+  it('shows i chip when ptrs.i is set', () => {
+    const step = {
+      ...linkedListStep(),
+      ptrs: { temp: null, prevNode: null, newNode: null, nextNode: null, i: 3, position: null },
+      tempPath: [],
+    };
+    const chips = linkedListChips(step);
+    expect(chips.find((c) => c.label === 'i')?.value).toBe('3');
+  });
+
+  it('shows position chip when ptrs.position is set', () => {
+    const step = {
+      ...linkedListStep(),
+      ptrs: { temp: null, prevNode: null, newNode: null, nextNode: null, i: null, position: 2 },
+      tempPath: [],
+    };
+    const chips = linkedListChips(step);
+    expect(chips.find((c) => c.label === 'position')?.value).toBe('2');
+  });
+
+  it('does not show i or position chips when both are null', () => {
+    const step = {
+      ...linkedListStep(),
+      ptrs: { temp: null, prevNode: null, newNode: null, nextNode: null, i: null, position: null },
+      tempPath: [],
+    };
+    const chips = linkedListChips(step);
+    expect(chips.find((c) => c.label === 'i')).toBeUndefined();
+    expect(chips.find((c) => c.label === 'position')).toBeUndefined();
   });
 });

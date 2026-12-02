@@ -3,31 +3,33 @@
 /* ── Design tokens ────────────────────────────────────────────────────── */
 :root {
   /* Surfaces */
-  --bg:          #0a0c10;
-  --surface-1:   #12161d;
-  --surface-2:   #1c2029;
+  --bg:          #07090C;
+  --bg2:         #10151B;
+  --panel:       #141A21;
 
   /* Borders */
-  --border:        #252b38;
-  --border-subtle: #1a1f2b;
+  --border:        rgba(185,237,101,0.12);
+  --border-subtle: rgba(185,237,101,0.07);
 
   /* Text */
-  --text:        #e8eaf0;
-  --text-muted:  #7b8099;
+  --text:        #F4F6F3;
+  --text-muted:  #929BA7;
   --text-dim:    #454d63;
 
   /* Accent — lime */
-  --accent:      #c7f36b;
-  --accent-text: #0d1a00;
-  --accent-dim:  rgba(199,243,107,0.10);
-  --accent-hover:#d4f78a;
+  --accent:        #B9ED65;
+  --accent-bright: #D5FF79;
+  --accent-text:   #0d1a00;
+  --accent-dim:    rgba(185,237,101,0.10);
+  --accent-hover:  #D5FF79;
+  --accent-glow:   rgba(185,237,101,0.25);
 
   /* New-node highlight — soft purple */
   --new-node:    #c2b2fd;
   --new-node-dim:rgba(194,178,253,0.12);
 
   /* Active step highlight */
-  --active-line-bg:  rgba(199,243,107,0.10);
+  --active-line-bg:  rgba(185,237,101,0.12);
   --active-line-text:var(--accent);
 
   /* Error */
@@ -39,6 +41,10 @@
   --chip-amber-text: var(--accent);
   --chip-red:        var(--error-dim);
   --chip-red-text:   var(--error);
+
+  /* Legacy surface aliases so older component refs still resolve */
+  --surface-1:   var(--panel);
+  --surface-2:   var(--bg2);
 
   /* Radius */
   --r-sm: 4px;
@@ -70,3 +76,250 @@ html, body, #root {
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ── App background: radial green glow + fine grid ────────────────────── */
+.app-bg {
+  position: relative;
+  background: var(--bg);
+}
+
+.app-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* fine dot grid */
+  background-image:
+    radial-gradient(circle, rgba(185,237,101,0.07) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* radial glow centred */
+  background: radial-gradient(ellipse 60% 50% at 50% 50%, rgba(185,237,101,0.07) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Respect prefers-reduced-motion: suppress the glow pseudo-elements */
+@media (prefers-reduced-motion: reduce) {
+  .app-bg::before,
+  .app-bg::after {
+    display: none;
+  }
+}
+
+/* ── Panel base ────────────────────────────────────────────────────────── */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  transition: box-shadow 0.2s ease;
+}
+
+.panel:hover,
+.panel.panel--active {
+  box-shadow: 0 0 0 1px var(--accent-glow), 0 0 16px 0 rgba(185,237,101,0.08);
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────────── */
+
+/* Primary lime button */
+.btn-primary {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-sm);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-bright);
+  border-color: var(--accent-bright);
+  box-shadow: 0 0 8px rgba(185,237,101,0.4);
+}
+
+.btn-primary:active:not(:disabled) {
+  background: var(--accent);
+  box-shadow: 0 0 4px rgba(185,237,101,0.25);
+}
+
+.btn-primary:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Ghost / secondary button */
+.btn-ghost {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font-size: 12px;
+  padding: 4px 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  color: var(--text);
+  border-color: rgba(185,237,101,0.3);
+  background: rgba(185,237,101,0.05);
+}
+
+.btn-ghost:active:not(:disabled) {
+  background: rgba(185,237,101,0.08);
+}
+
+.btn-ghost:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* Icon / TM nav button */
+.btn-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg2);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.btn-icon:hover:not(:disabled) {
+  border-color: rgba(185,237,101,0.35);
+  background: rgba(185,237,101,0.07);
+}
+
+.btn-icon:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* ── Range / Time-machine slider ─────────────────────────────────────── */
+/* Custom range to get a thin track, lime fill & glowing thumb. */
+.tm-range {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 4px;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+/* Track — Webkit */
+.tm-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  /* lime fill from left; JS sets --pct via style attribute */
+  background: linear-gradient(
+    to right,
+    var(--accent) 0%,
+    var(--accent) var(--pct, 0%),
+    rgba(185,237,101,0.15) var(--pct, 0%),
+    rgba(185,237,101,0.15) 100%
+  );
+}
+
+/* Track — Firefox */
+.tm-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(185,237,101,0.15);
+}
+.tm-range::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* Thumb — Webkit */
+.tm-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 6px rgba(185,237,101,0.5);
+  transition: box-shadow 0.15s, background 0.15s;
+}
+
+.tm-range::-webkit-slider-thumb:hover,
+.tm-range:focus::-webkit-slider-thumb {
+  background: var(--accent-bright);
+  box-shadow: 0 0 10px rgba(185,237,101,0.7);
+}
+
+/* Thumb — Firefox */
+.tm-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 6px rgba(185,237,101,0.5);
+  transition: box-shadow 0.15s;
+}
+
+.tm-range:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-range::-webkit-slider-thumb { transition: none; }
+  .tm-range::-moz-range-thumb     { transition: none; }
+}
+
+/* ── Pseudocode active line transition ───────────────────────────────── */
+.pseudo-line {
+  transition: background 0.2s ease, color 0.2s ease, border-left-color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pseudo-line { transition: none; }
+}
+
+/* ── Luna input focus glow ───────────────────────────────────────────── */
+.luna-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 6px 10px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.luna-input-wrap:focus-within {
+  border-color: rgba(185,237,101,0.4);
+  box-shadow: 0 0 0 3px rgba(185,237,101,0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .luna-input-wrap { transition: none; }
+  .luna-input-wrap:focus-within { box-shadow: none; }
+}

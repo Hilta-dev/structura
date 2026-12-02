@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
-import { buildSnapshot, snapshotSummary } from '../ai/buildSnapshot';
+import { buildSnapshot } from '../ai/buildSnapshot';
 import type { StructureKind } from '../ai/buildSnapshot';
 
-// ── Styles ─────────────────────────────────────────────────────────────────
+// styles
 
 const panelHeader: React.CSSProperties = {
   padding:       '10px 14px 8px',
@@ -11,50 +11,61 @@ const panelHeader: React.CSSProperties = {
   fontWeight:    700,
   letterSpacing: '0.1em',
   textTransform: 'uppercase',
-  color:         'var(--text-dim)',
+  color:         'var(--text-muted)',
   flexShrink:    0,
 };
 
-const quickBtnStyle: React.CSSProperties = {
-  background:   'var(--surface-2)',
-  border:       '1px solid var(--border)',
-  borderRadius: 'var(--r-sm)',
-  color:        'var(--text-muted)',
-  fontSize:     11,
-  padding:      '4px 8px',
-  cursor:       'pointer',
-  flexShrink:   0,
-  textAlign:    'left',
-};
-
-// ── Types ──────────────────────────────────────────────────────────────────
+// types
 
 type Message = { role: 'user' | 'assistant'; content: string };
 
 type Props = { structure: StructureKind };
 
-// ── Component ──────────────────────────────────────────────────────────────
+// one greeting per structure, shown when the chat is empty
+const GREETINGS: Record<StructureKind, string> = {
+  linkedlist: "Hey, I'm Luna. Linked lists are my thing: head pointers, next pointers, all of it. Fire away.",
+  stack:      "Hey, I'm Luna. Stacks are my thing: push, pop, top. Fire away.",
+  queue:      "Hey, I'm Luna. Queues are my thing: front, rear, enqueue, dequeue. Fire away.",
+};
+
+// component
 
 export default function RightPanel({ structure }: Props) {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [input,    setInput]    = useState('');
-  const [loading,  setLoading]  = useState(false);
-  const [error,    setError]    = useState<string | null>(null);
+  // per-structure message histories; keyed by StructureKind
+  const historiesRef = useRef<Record<string, Message[]>>({});
+  const [, forceRender] = useState(0);
+  const [input,   setInput]   = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error,   setError]   = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll to bottom when messages change
+  const messages: Message[] = historiesRef.current[structure] ?? [];
+
+  function setMessages(updater: (prev: Message[]) => Message[]) {
+    historiesRef.current[structure] = updater(historiesRef.current[structure] ?? []);
+    forceRender((n) => n + 1);
+  }
+
+  // auto-scroll to bottom when messages change
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, loading]);
+
+  // reset input when switching structures
+  useEffect(() => {
+    setInput('');
+    setError(null);
+  }, [structure]);
 
   async function sendMessage(text: string) {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
 
+    // snapshot built at send time so it reflects the current state
     const snap = buildSnapshot(structure);
     const nextMessages: Message[] = [...messages, { role: 'user', content: trimmed }];
 
-    setMessages(nextMessages);
+    setMessages(() => nextMessages);
     setInput('');
     setLoading(true);
     setError(null);
@@ -84,34 +95,31 @@ export default function RightPanel({ structure }: Props) {
     if (e.key === 'Enter') sendMessage(input);
   }
 
-  const snap = buildSnapshot(structure);
-  const summary = snapshotSummary(snap);
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
 
-      {/* Panel header */}
-      <div style={panelHeader}>AI Tutor</div>
+      {/* panel header */}
+      <div style={panelHeader}>Luna</div>
 
-      {/* Snapshot summary badge */}
-      <div
-        style={{
-          padding:      '5px 12px',
-          borderBottom: '1px solid var(--border)',
-          fontSize:     10,
-          color:        'var(--text-dim)',
-          flexShrink:   0,
-        }}
-      >
-        Seeing: {summary}
-      </div>
-
-      {/* Messages area */}
+      {/* messages area */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {/* greeting shown when no messages yet */}
         {messages.length === 0 && !loading && (
-          <p style={{ fontSize: 12, color: 'var(--text-dim)', fontStyle: 'italic', margin: 0 }}>
-            Ask a question about the current step or operation.
-          </p>
+          <div
+            style={{
+              alignSelf:    'flex-start',
+              maxWidth:     '90%',
+              background:   'var(--bg2)',
+              border:       '1px solid var(--border)',
+              borderRadius: 'var(--r-md)',
+              padding:      '7px 11px',
+              fontSize:     12,
+              lineHeight:   1.6,
+              color:        'var(--text-muted)',
+            }}
+          >
+            {GREETINGS[structure]}
+          </div>
         )}
 
         {messages.map((m, i) => (
@@ -119,14 +127,20 @@ export default function RightPanel({ structure }: Props) {
             key={i}
             style={{
               alignSelf:    m.role === 'user' ? 'flex-end' : 'flex-start',
-              maxWidth:     '90%',
-              background:   m.role === 'user' ? 'var(--accent-dim)' : 'var(--surface-2)',
-              border:       '1px solid var(--border)',
-              borderRadius: 'var(--r-md)',
-              padding:      '6px 10px',
+              maxWidth:     '88%',
+              background:   m.role === 'user'
+                ? 'rgba(185,237,101,0.12)'
+                : 'var(--bg2)',
+              border:       m.role === 'user'
+                ? '1px solid rgba(185,237,101,0.25)'
+                : '1px solid var(--border)',
+              borderRadius: m.role === 'user'
+                ? 'var(--r-md) var(--r-md) 2px var(--r-md)'
+                : 'var(--r-md) var(--r-md) var(--r-md) 2px',
+              padding:      '7px 11px',
               fontSize:     12,
-              lineHeight:   1.5,
-              color:        'var(--text)',
+              lineHeight:   1.6,
+              color:        m.role === 'user' ? 'var(--accent)' : 'var(--text)',
               whiteSpace:   'pre-wrap',
               wordBreak:    'break-word',
             }}
@@ -139,10 +153,10 @@ export default function RightPanel({ structure }: Props) {
           <div
             style={{
               alignSelf:    'flex-start',
-              background:   'var(--surface-2)',
+              background:   'var(--bg2)',
               border:       '1px solid var(--border)',
-              borderRadius: 'var(--r-md)',
-              padding:      '6px 10px',
+              borderRadius: 'var(--r-md) var(--r-md) var(--r-md) 2px',
+              padding:      '7px 11px',
               fontSize:     12,
               color:        'var(--text-dim)',
               fontStyle:    'italic',
@@ -171,7 +185,7 @@ export default function RightPanel({ structure }: Props) {
         <div ref={bottomRef} />
       </div>
 
-      {/* Quick-action buttons */}
+      {/* quick-action buttons */}
       <div
         style={{
           borderTop:   '1px solid var(--border)',
@@ -182,15 +196,15 @@ export default function RightPanel({ structure }: Props) {
           flexShrink:  0,
         }}
       >
-        <button style={quickBtnStyle} disabled={loading} onClick={() => sendMessage('Explain this step')}>
+        <button className="btn-ghost" disabled={loading} onClick={() => sendMessage('Explain this step')}>
           Explain this step
         </button>
-        <button style={quickBtnStyle} disabled={loading} onClick={() => sendMessage('Why did this happen?')}>
+        <button className="btn-ghost" disabled={loading} onClick={() => sendMessage('Why did this happen?')}>
           Why did this happen?
         </button>
       </div>
 
-      {/* Chat input */}
+      {/* chat input */}
       <div
         style={{
           borderTop:  '1px solid var(--border)',
@@ -198,23 +212,13 @@ export default function RightPanel({ structure }: Props) {
           flexShrink: 0,
         }}
       >
-        <div
-          style={{
-            display:      'flex',
-            alignItems:   'center',
-            gap:          8,
-            background:   'var(--surface-2)',
-            border:       '1px solid var(--border)',
-            borderRadius: 'var(--r-md)',
-            padding:      '6px 10px',
-          }}
-        >
+        <div className="luna-input-wrap">
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask AI…"
+            placeholder="Ask Luna…"
             disabled={loading}
             style={{
               flex:       1,
@@ -226,19 +230,10 @@ export default function RightPanel({ structure }: Props) {
             }}
           />
           <button
+            className="btn-primary"
             onClick={() => sendMessage(input)}
             disabled={loading || !input.trim()}
-            style={{
-              background:   loading || !input.trim() ? 'transparent' : 'var(--accent)',
-              border:       'none',
-              borderRadius: 'var(--r-sm)',
-              color:        loading || !input.trim() ? 'var(--text-dim)' : 'var(--accent-text)',
-              fontSize:     12,
-              fontWeight:   600,
-              padding:      '3px 8px',
-              cursor:       loading || !input.trim() ? 'default' : 'pointer',
-              flexShrink:   0,
-            }}
+            style={{ padding: '3px 10px', fontSize: 12 }}
           >
             Send
           </button>

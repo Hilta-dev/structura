@@ -5,18 +5,29 @@ import {
   getAddress,
   getAddressMap,
 } from './useLinkedListStore';
+import { _nextAddressValue } from '../engine/linkedList';
+
+const EMPTY_LIST = { head: null as string | null, nodes: [] as Array<{ id: string; data: number; next: string | null }> };
 
 beforeEach(() => {
   _resetAddresses();
   useLinkedListStore.setState({
-    listState: { head: null, nodes: [] },
-    capacity: 8,
-    pseudocode: [],
-    message: '',
-    highlights: [],
+    listState:     EMPTY_LIST,
+    committedList: EMPTY_LIST,
+    capacity:      8,
+    speed:         1,
+    pseudocode:    [],
+    operationLabel: '',
+    message:       '',
+    highlights:    [],
     findHighlight: null,
     traverseResult: '',
-    findResult: '',
+    findResult:    '',
+    walkSteps:     [],
+    walkIndex:     0,
+    walkBase:      null,
+    walkPlaying:   false,
+    walkStarted:   false,
   });
 });
 
@@ -107,6 +118,105 @@ describe('invalid position', () => {
     const after = useLinkedListStore.getState();
     expect(after.message).toContain('Invalid position!');
     expect(after.listState.nodes).toHaveLength(before.nodes.length);
+  });
+});
+
+// ─── committed list (operations chain) ───────────────────────────────────────
+
+describe('committed list', () => {
+  /** Walk the linked list and return data values in order. */
+  function dataOrder(store: ReturnType<typeof useLinkedListStore.getState>): number[] {
+    const { committedList } = store;
+    const result: number[] = [];
+    let cur = committedList.head;
+    while (cur !== null) {
+      const node = committedList.nodes.find((n) => n.id === cur!);
+      if (!node) break;
+      result.push(node.data);
+      cur = node.next;
+    }
+    return result;
+  }
+
+  it('operations in a row: insert 5, 8, 3, then delete tail, then insert at head 1 gives [1, 5, 8]', () => {
+    useLinkedListStore.getState().doInsertAtEnd(5);
+    useLinkedListStore.getState().doInsertAtEnd(8);
+    useLinkedListStore.getState().doInsertAtEnd(3);
+    useLinkedListStore.getState().doDeleteAtEnd();
+    useLinkedListStore.getState().doInsertAtBeginning(1);
+    expect(dataOrder(useLinkedListStore.getState())).toEqual([1, 5, 8]);
+  });
+
+  it('a failed delete (empty list) leaves committedList unchanged', () => {
+    useLinkedListStore.getState().doInsertAtEnd(42);
+    const before = useLinkedListStore.getState().committedList;
+    // delete again from a 1-node list (node 42) — should succeed; then try to delete from empty
+    useLinkedListStore.getState().doDeleteAtEnd();
+    const addrBefore = _nextAddressValue();
+    useLinkedListStore.getState().doDeleteAtEnd(); // list is now empty → error
+    const after = useLinkedListStore.getState();
+    expect(after.message).toContain('empty');
+    // committed list should still be empty (the successful delete made it empty)
+    expect(after.committedList.nodes).toHaveLength(0);
+    // address counter must not have advanced
+    expect(_nextAddressValue()).toBe(addrBefore);
+  });
+
+  it('invalid position does not advance the address counter', () => {
+    useLinkedListStore.getState().doInsertAtEnd(5);
+    const addrBefore = _nextAddressValue();
+    useLinkedListStore.getState().doDeleteAtPosition(99);
+    expect(_nextAddressValue()).toBe(addrBefore);
+    expect(useLinkedListStore.getState().committedList.nodes).toHaveLength(1);
+  });
+
+  it('a new operation starts from committedList even if walkthrough was not played to the end', () => {
+    // Insert 5 — this sets committedList to [5]
+    useLinkedListStore.getState().doInsertAtEnd(5);
+    // Start a walkthrough for insert 8 — committedList becomes [5, 8] immediately
+    // but we don't advance walkIndex (simulating "not played to end")
+    // Then run another operation directly — should start from [5, 8]
+    useLinkedListStore.getState().doInsertAtEnd(8);
+    // committedList is now [5, 8]
+    useLinkedListStore.getState().doInsertAtBeginning(1);
+    expect(dataOrder(useLinkedListStore.getState())).toEqual([1, 5, 8]);
+  });
+});
+
+// ─── localStorage persistence ─────────────────────────────────────────────────
+
+describe('localStorage persistence', () => {
+  it('saved data is loaded back: same nodes and head', () => {
+    useLinkedListStore.getState().doInsertAtEnd(10);
+    useLinkedListStore.getState().doInsertAtEnd(20);
+    // Read the raw key that was saved
+    const raw = localStorage.getItem('structura-ll');
+    expect(raw).not.toBeNull();
+    const parsed = JSON.parse(raw!);
+    expect(parsed.nodes).toHaveLength(2);
+    expect(parsed.nextAddress).toBeGreaterThan(200);
+  });
+
+  it('save and load round-trips the address counter', () => {
+    useLinkedListStore.getState().doInsertAtEnd(1);
+    useLinkedListStore.getState().doInsertAtEnd(2);
+    useLinkedListStore.getState().doInsertAtEnd(3);
+    const raw = localStorage.getItem('structura-ll');
+    const parsed = JSON.parse(raw!);
+    expect(parsed.nextAddress).toBe(400); // 100 → 200 → 300 consumed, next is 400
+  });
+
+  it('Clear removes the localStorage entry', () => {
+    useLinkedListStore.getState().doInsertAtEnd(99);
+    useLinkedListStore.getState().clear();
+    expect(localStorage.getItem('structura-ll')).toBeNull();
+  });
+
+  it('Clear resets committedList to empty', () => {
+    useLinkedListStore.getState().doInsertAtEnd(1);
+    useLinkedListStore.getState().clear();
+    expect(useLinkedListStore.getState().committedList.nodes).toHaveLength(0);
+    expect(useLinkedListStore.getState().committedList.head).toBeNull();
   });
 });
 

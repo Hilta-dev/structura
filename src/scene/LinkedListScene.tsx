@@ -4,6 +4,7 @@ import { Text, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { useLinkedListStore, getAddress } from '../store/useLinkedListStore';
 import type { LinkedListView, LinkedListNode } from '../engine/types';
+import type { LLPointers } from '../engine/linkedList';
 import {
   COLOR_NODE,     COLOR_NODE_EMISSIVE,
   COLOR_NEW,      COLOR_NEW_EMISSIVE,
@@ -19,7 +20,7 @@ import {
   COLOR_ERROR,
 } from './sceneColors';
 
-// ── Geometry constants ───────────────────────────────────────────────────
+// ─── geometry constants ───────────────────────────────────────────────────────
 const NODE_H = 0.8;
 const NODE_D = 0.8;
 const DATA_W = 1.0;
@@ -30,54 +31,81 @@ const STEP   = NODE_W + GAP;
 
 function nodeX(index: number): number { return index * STEP; }
 
-/** Format a numeric address as hex: 100 → 0x64, 200 → 0xC8 */
+/** Format as decimal integer: "100", "200", … */
 function fmtAddr(raw: number | string): string {
   const n = typeof raw === 'number' ? raw : parseInt(String(raw), 10);
   if (isNaN(n)) return String(raw);
-  return '0x' + n.toString(16).toUpperCase();
+  return String(n);
 }
 
-type NodeKind = 'default' | 'new' | 'visited' | 'found';
+type NodeKind = 'default' | 'new' | 'visited' | 'found' | 'freed';
 
 function nodeBodyColor(kind: NodeKind): string {
-  if (kind === 'new')     return COLOR_NEW;
+  if (kind === 'new')    return COLOR_NEW;
   if (kind === 'visited') return COLOR_VISITED;
-  if (kind === 'found')   return COLOR_FOUND;
+  if (kind === 'found')  return COLOR_FOUND;
+  if (kind === 'freed')  return '#2a1a2a'; // very dark, nearly invisible
   return COLOR_NODE;
 }
 function nodeBodyEmissive(kind: NodeKind): string {
-  if (kind === 'new')     return COLOR_NEW_EMISSIVE;
+  if (kind === 'new')    return COLOR_NEW_EMISSIVE;
   if (kind === 'visited') return COLOR_VISITED_EMISSIVE;
-  if (kind === 'found')   return COLOR_FOUND_EMISSIVE;
+  if (kind === 'found')  return COLOR_FOUND_EMISSIVE;
   return COLOR_NODE_EMISSIVE;
 }
 function nodePtrColor(kind: NodeKind): string {
-  return kind === 'new' ? COLOR_PTR_NEW : COLOR_PTR;
+  if (kind === 'new')   return COLOR_PTR_NEW;
+  if (kind === 'freed') return '#1a0f1a';
+  return COLOR_PTR;
+}
+function nodeOpacity(kind: NodeKind): number {
+  return kind === 'freed' ? 0.25 : 1.0;
 }
 
-// ── LLNode ───────────────────────────────────────────────────────────────
+// ─── pointer tag ─────────────────────────────────────────────────────────────
+// Small badge above or below a node showing a pointer name.
+
+type PtrTagProps = {
+  label:   string;
+  x:       number;
+  yOffset: number; // positive = above, negative = below
+  color:   string;
+};
+
+function PtrTag({ label, x, yOffset, color }: PtrTagProps) {
+  const y = yOffset > 0 ? NODE_H / 2 + 0.22 + (yOffset - 1) * 0.28 : -NODE_H / 2 - 0.22 - (Math.abs(yOffset) - 1) * 0.28;
+  return (
+    <Text
+      position={[x, y, NODE_D / 2 + 0.01]}
+      fontSize={0.18}
+      color={color}
+      anchorX="center"
+      anchorY="middle"
+    >
+      {label}
+    </Text>
+  );
+}
+
+// ─── LLNode ───────────────────────────────────────────────────────────────────
 function LLNode({
   node,
   index,
   kind,
   nextAddress,
-  prevNodeIds,
 }: {
-  node: LinkedListNode;
-  index: number;
-  kind: NodeKind;
+  node:        LinkedListNode;
+  index:       number;
+  kind:        NodeKind;
   nextAddress: string;
-  prevNodeIds: Set<string>;
 }) {
   const x       = nodeX(index);
   const address = fmtAddr(getAddress(node.id));
-  const isNew   = !prevNodeIds.has(node.id);
+  const opacity = nodeOpacity(kind);
 
-  // pointer text: dim purple for existing nodes, brighter for new
-  const ptrTextColor = isNew ? '#c2b2fd' : COLOR_TEXT_MUTED;
-  // "null" in dim grey
-  const nextText   = nextAddress === 'NULL' ? 'null' : nextAddress;
-  const nextColor  = nextAddress === 'NULL' ? COLOR_TEXT_DIM : ptrTextColor;
+  const ptrTextColor = kind === 'new' ? '#c2b2fd' : COLOR_TEXT_MUTED;
+  const nextText     = nextAddress === 'NULL' ? 'null' : nextAddress;
+  const nextColor    = nextAddress === 'NULL' ? COLOR_TEXT_DIM : ptrTextColor;
 
   return (
     <group position={[x, 0, 0]}>
@@ -88,19 +116,23 @@ function LLNode({
           color={nodeBodyColor(kind)}
           emissive={nodeBodyEmissive(kind)}
           emissiveIntensity={0.4}
+          transparent={opacity < 1}
+          opacity={opacity}
         />
       </mesh>
-      <Text
-        position={[-PTR_W / 2, 0, NODE_D / 2 + 0.01]}
-        fontSize={0.28}
-        color={COLOR_TEXT}
-        anchorX="center"
-        anchorY="middle"
-        outlineWidth={0.025}
-        outlineColor="#000"
-      >
-        {String(node.data)}
-      </Text>
+      {opacity > 0.1 && (
+        <Text
+          position={[-PTR_W / 2, 0, NODE_D / 2 + 0.01]}
+          fontSize={0.28}
+          color={kind === 'freed' ? '#554455' : COLOR_TEXT}
+          anchorX="center"
+          anchorY="middle"
+          outlineWidth={0.025}
+          outlineColor="#000"
+        >
+          {String(node.data)}
+        </Text>
+      )}
 
       {/* pointer cell */}
       <mesh position={[DATA_W / 2, 0, 0]}>
@@ -109,23 +141,27 @@ function LLNode({
           color={nodePtrColor(kind)}
           emissive={nodeBodyEmissive(kind)}
           emissiveIntensity={0.25}
+          transparent={opacity < 1}
+          opacity={opacity}
         />
       </mesh>
-      <Text
-        position={[DATA_W / 2, 0, NODE_D / 2 + 0.01]}
-        fontSize={0.17}
-        color={nextColor}
-        anchorX="center"
-        anchorY="middle"
-      >
-        {nextText}
-      </Text>
+      {opacity > 0.1 && (
+        <Text
+          position={[DATA_W / 2, 0, NODE_D / 2 + 0.01]}
+          fontSize={0.17}
+          color={kind === 'freed' ? '#554455' : nextColor}
+          anchorX="center"
+          anchorY="middle"
+        >
+          {nextText}
+        </Text>
+      )}
 
-      {/* hex address label below node */}
+      {/* decimal address label below node */}
       <Text
         position={[0, -NODE_H / 2 - 0.25, 0]}
         fontSize={0.17}
-        color={COLOR_TEXT_MUTED}
+        color={kind === 'freed' ? '#443344' : COLOR_TEXT_MUTED}
         anchorX="center"
         anchorY="middle"
       >
@@ -135,7 +171,7 @@ function LLNode({
   );
 }
 
-// ── Arrow (lime) ─────────────────────────────────────────────────────────
+// ─── Arrow ────────────────────────────────────────────────────────────────────
 function Arrow({ fromIndex }: { fromIndex: number }) {
   const startX = nodeX(fromIndex) + DATA_W / 2 + PTR_W / 2 + 0.05;
   const endX   = nodeX(fromIndex + 1) - NODE_W / 2 - 0.05;
@@ -165,18 +201,17 @@ function Arrowhead({ x, y }: { x: number; y: number }) {
   );
 }
 
-// ── Head box (lime chip) ──────────────────────────────────────────────────
+// ─── HeadBox ──────────────────────────────────────────────────────────────────
 function HeadBox({ headAddress }: { headAddress: string }) {
-  const boxX      = -STEP - 0.4;
+  const boxX       = -STEP - 0.4;
   const arrowStart = boxX + 0.6;
-  const arrowEnd  = -NODE_W / 2 - 0.08;
-  const midX      = (arrowStart + arrowEnd) / 2;
-  const shaftLen  = arrowEnd - arrowStart - 0.2;
-  const dispAddr  = headAddress === 'NULL' ? 'null' : fmtAddr(headAddress);
+  const arrowEnd   = -NODE_W / 2 - 0.08;
+  const midX       = (arrowStart + arrowEnd) / 2;
+  const shaftLen   = arrowEnd - arrowStart - 0.2;
+  const dispAddr   = headAddress === 'NULL' ? 'null' : fmtAddr(headAddress);
 
   return (
     <group>
-      {/* lime chip box */}
       <mesh position={[boxX, 0, 0]}>
         <boxGeometry args={[1.1, NODE_H, NODE_D]} />
         <meshBasicMaterial color={COLOR_CHIP_BG} />
@@ -199,7 +234,6 @@ function HeadBox({ headAddress }: { headAddress: string }) {
       >
         {dispAddr}
       </Text>
-      {/* lime arrow shaft */}
       {shaftLen > 0 && (
         <mesh position={[midX, 0, 0]}>
           <boxGeometry args={[shaftLen, 0.07, 0.07]} />
@@ -211,17 +245,19 @@ function HeadBox({ headAddress }: { headAddress: string }) {
   );
 }
 
-// ── Camera ────────────────────────────────────────────────────────────────
+// ─── camera rig ───────────────────────────────────────────────────────────────
 function LLCameraRig({ nodeCount }: { nodeCount: number }) {
   const { camera, controls } = useThree() as { camera: THREE.PerspectiveCamera; controls: unknown };
   const targetRef = useRef(new THREE.Vector3());
 
   useEffect(() => {
+    // frame up to 8 nodes; head box takes one STEP slot on the left
     const count  = Math.max(nodeCount, 1);
     const totalW = STEP + count * STEP;
     const midX   = (totalW - STEP) / 2 - STEP * 0.5;
-    const dist   = 2 + totalW * 0.65;
-    camera.position.set(midX, 0, dist);
+    // scale distance for up to 8 nodes without getting too close for 1
+    const dist   = Math.max(4, totalW * 0.72);
+    camera.position.set(midX, 0.4, dist);
     camera.lookAt(midX, 0, 0);
     targetRef.current.set(midX, 0, 0);
   }, [nodeCount, camera]);
@@ -234,7 +270,36 @@ function LLCameraRig({ nodeCount }: { nodeCount: number }) {
   return null;
 }
 
-// ── Scene root ────────────────────────────────────────────────────────────
+// ─── pointer tags overlay ─────────────────────────────────────────────────────
+// Tags are rendered outside LLNode so they can be z-stacked without clipping.
+
+type TagEntry = { label: string; color: string };
+
+function buildTags(
+  ptrs: LLPointers,
+  nodeIndex: Map<string, number>, // nodeId → position in ordered array
+): Map<number, TagEntry[]> {
+  // Map from array index → list of tags to show above that node
+  const above = new Map<number, TagEntry[]>();
+
+  const add = (id: string | null, label: string, color: string) => {
+    if (id === null) return;
+    const idx = nodeIndex.get(id);
+    if (idx === undefined) return;
+    const arr = above.get(idx) ?? [];
+    arr.push({ label, color });
+    above.set(idx, arr);
+  };
+
+  add(ptrs.newNode,  'newNode',  '#c2b2fd'); // purple
+  add(ptrs.temp,     'temp',     '#c7f36b'); // lime
+  add(ptrs.prevNode, 'prevNode', '#7ec8e3'); // cyan
+  add(ptrs.nextNode, 'nextNode', '#f9a870'); // orange
+
+  return above;
+}
+
+// ─── scene root ───────────────────────────────────────────────────────────────
 export default function LinkedListScene() {
   const listState     = useLinkedListStore((s) => s.listState);
   const highlights    = useLinkedListStore((s) => s.highlights);
@@ -243,15 +308,26 @@ export default function LinkedListScene() {
   const walkSteps     = useLinkedListStore((s) => s.walkSteps);
   const walkIndex     = useLinkedListStore((s) => s.walkIndex);
 
-  // During a walkthrough the step's highlights[0] is the new-node id — use
-  // that directly so purple appears as soon as Allocate is shown.
-  // Outside a walkthrough fall back to the prev-render frame-diff heuristic.
-  const walkActive   = walkSteps.length > 0;
-  const walkNewId    = walkActive ? (walkSteps[walkIndex]?.highlights[0] ?? null) : null;
+  const walkActive = walkSteps.length > 0;
+  const curStep    = walkActive ? walkSteps[walkIndex] : null;
+  const ptrs: LLPointers = curStep
+    ? (curStep as { ptrs: LLPointers }).ptrs
+    : { temp: null, prevNode: null, newNode: null, nextNode: null, i: null, position: null };
 
-  const prevNodeIdsRef = useRef<Set<string>>(new Set());
-  const prevNodeIds    = prevNodeIdsRef.current;
-  const currentIds     = new Set(listState.nodes.map((n) => n.id));
+  // The new-node id comes from ptrs.newNode (reliable) or falls back to highlights[0]
+  const walkNewId = walkActive
+    ? (ptrs.newNode ?? (walkSteps[walkIndex]?.highlights[0] ?? null))
+    : null;
+
+  // Which node is being freed this step? Only if explanation contains "free"
+  const freedId: string | null = (() => {
+    if (!walkActive || !curStep) return null;
+    if (curStep.explanation.includes('free') || curStep.explanation.includes('deleted')) {
+      // The freed node is the one that disappeared from the view but was in ptrs.temp or ptrs.nextNode
+      return ptrs.nextNode ?? ptrs.temp ?? null;
+    }
+    return null;
+  })();
 
   const view: LinkedListView = {
     kind:     'linkedList',
@@ -260,6 +336,7 @@ export default function LinkedListScene() {
     capacity: 8,
   };
 
+  // Build ordered list from head
   const ordered: LinkedListNode[] = [];
   let cur = view.head;
   while (cur !== null) {
@@ -269,16 +346,24 @@ export default function LinkedListScene() {
     cur = node.next;
   }
 
+  // Build a nodeId → array-index map for tag placement
+  const nodeIndex = new Map<string, number>();
+  ordered.forEach((n, i) => nodeIndex.set(n.id, i));
+
   const highlightSet = new Set(highlights);
+  const tagMap       = buildTags(ptrs, nodeIndex);
+
   const isError = message.includes('!') && (
     message.includes('empty') || message.includes('full') || message.includes('Invalid')
   );
 
   const headAddress = view.head !== null ? String(getAddress(view.head)) : 'NULL';
 
-  useEffect(() => {
-    prevNodeIdsRef.current = currentIds;
-  });
+  // prevNodeIdsRef only needed to detect newly arrived nodes when not in a walk
+  const prevNodeIdsRef = useRef<Set<string>>(new Set());
+  const prevNodeIds    = prevNodeIdsRef.current;
+  const currentIds     = new Set(listState.nodes.map((n) => n.id));
+  useEffect(() => { prevNodeIdsRef.current = currentIds; });
 
   return (
     <>
@@ -291,19 +376,18 @@ export default function LinkedListScene() {
       <HeadBox headAddress={headAddress} />
 
       {ordered.map((node, i) => {
-        const isNewNode  = walkActive
-          ? node.id === walkNewId
-          : !prevNodeIds.has(node.id);
+        const isNewNode  = walkActive ? node.id === walkNewId : !prevNodeIds.has(node.id);
+        const isFreed    = node.id === freedId;
         const isFound    = node.id === findHighlight;
-        const isVisited  = !isFound && !isNewNode && highlightSet.has(node.id);
-        const kind: NodeKind = isNewNode ? 'new'
+        const isVisited  = !isFound && !isNewNode && !isFreed && highlightSet.has(node.id);
+
+        const kind: NodeKind = isFreed  ? 'freed'
+          : isNewNode ? 'new'
           : isFound   ? 'found'
           : isVisited ? 'visited'
           : 'default';
 
-        const nextAddress = node.next !== null
-          ? String(getAddress(node.next))
-          : 'NULL';
+        const nextAddress = node.next !== null ? String(getAddress(node.next)) : 'NULL';
 
         return (
           <group key={node.id}>
@@ -312,12 +396,24 @@ export default function LinkedListScene() {
               index={i}
               kind={kind}
               nextAddress={nextAddress}
-              prevNodeIds={walkActive ? new Set() : prevNodeIds}
             />
-            {i < ordered.length - 1 && <Arrow fromIndex={i} />}
+            {i < ordered.length - 1 && kind !== 'freed' && <Arrow fromIndex={i} />}
           </group>
         );
       })}
+
+      {/* pointer tags (temp, prevNode, newNode, nextNode) */}
+      {Array.from(tagMap.entries()).map(([idx, tags]) =>
+        tags.map((tag, slot) => (
+          <PtrTag
+            key={`${idx}-${tag.label}`}
+            label={tag.label}
+            x={nodeX(idx)}
+            yOffset={slot + 1}
+            color={tag.color}
+          />
+        ))
+      )}
 
       {/* "null" terminator after last node */}
       {ordered.length > 0 && (
@@ -332,10 +428,10 @@ export default function LinkedListScene() {
         </Text>
       )}
 
-      {/* tail label */}
+      {/* "tail" label above last node */}
       {ordered.length > 0 && (
         <Text
-          position={[nodeX(ordered.length - 1), -NODE_H / 2 - 0.55, 0]}
+          position={[nodeX(ordered.length - 1), NODE_H / 2 + 0.55, 0]}
           fontSize={0.17}
           color={COLOR_TEXT_MUTED}
           anchorX="center"
@@ -348,7 +444,7 @@ export default function LinkedListScene() {
       {/* error overlay */}
       {isError && (
         <Text
-          position={[nodeX(Math.max(ordered.length - 1, 0)) / 2, NODE_H + 0.6, 0]}
+          position={[nodeX(Math.max(ordered.length - 1, 0)) / 2, NODE_H + 0.8, 0]}
           fontSize={0.3}
           color={COLOR_ERROR}
           anchorX="center"

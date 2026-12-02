@@ -5,7 +5,7 @@ import { useLinkedListStore } from '../store/useLinkedListStore';
 import { _resetAddresses } from '../store/useLinkedListStore';
 import type { Step } from '../engine/types';
 
-// ── Helpers ────────────────────────────────────────────────────────────────
+// helpers
 
 function makeStackStep(id: number, codeLine: number, items: { id: string; value: number }[], error?: string): Step {
   return {
@@ -30,28 +30,31 @@ function makeQueueStep(id: number, codeLine: number, items: { id: string; value:
   };
 }
 
-// ── Reset stores before each test ─────────────────────────────────────────
+// reset stores before each test
 
 beforeEach(() => {
   usePlaygroundStore.setState({ steps: [], pseudocode: [], capacity: 8, currentStep: 0, isPlaying: false, speed: 1 });
   useLinkedListStore.setState({
-    listState:    { head: null, nodes: [] },
-    capacity:     8,
-    pseudocode:   [],
-    message:      '',
-    highlights:   [],
-    findHighlight: null,
+    listState:      { head: null, nodes: [] },
+    capacity:       8,
+    speed:          1,
+    pseudocode:     [],
+    operationLabel: '',
+    message:        '',
+    highlights:     [],
+    findHighlight:  null,
     traverseResult: '',
-    findResult:   '',
-    walkSteps:    [],
-    walkIndex:    0,
-    walkBase:     null,
-    walkPlaying:  false,
+    findResult:     '',
+    walkSteps:      [],
+    walkIndex:      0,
+    walkBase:       null,
+    walkPlaying:    false,
+    walkStarted:    false,
   });
   _resetAddresses();
 });
 
-// ── Stack snapshots ────────────────────────────────────────────────────────
+// stack snapshots
 
 describe('buildSnapshot – stack', () => {
   it('returns empty values when no steps are loaded', () => {
@@ -109,7 +112,7 @@ describe('buildSnapshot – stack', () => {
   });
 });
 
-// ── Queue snapshots ────────────────────────────────────────────────────────
+// queue snapshots
 
 describe('buildSnapshot – queue', () => {
   it('extracts values from the current queue step', () => {
@@ -131,7 +134,7 @@ describe('buildSnapshot – queue', () => {
   });
 });
 
-// ── Linked list snapshots ──────────────────────────────────────────────────
+// linked list snapshots
 
 describe('buildSnapshot – linkedlist', () => {
   it('returns empty values for an empty list', () => {
@@ -167,6 +170,8 @@ describe('buildSnapshot – linkedlist', () => {
       explanation: 'Set newNode.next = head.',
       highlights:  [],
       counters:    { visited: 0, changes: 0 },
+      tempPath:    [] as string[],
+      ptrs:        { temp: null, prevNode: null, newNode: null, nextNode: null, i: null, position: null },
       view: {
         kind:     'linkedList' as const,
         head:     null,
@@ -195,6 +200,8 @@ describe('buildSnapshot – linkedlist', () => {
       error:       'list full',
       highlights:  [],
       counters:    { visited: 0, changes: 0 },
+      tempPath:    [] as string[],
+      ptrs:        { temp: null, prevNode: null, newNode: null, nextNode: null, i: null, position: null },
       view: { kind: 'linkedList' as const, head: null, nodes: [], capacity: 8 },
     };
     useLinkedListStore.setState({ walkSteps: [walkStep], walkIndex: 0 });
@@ -204,7 +211,7 @@ describe('buildSnapshot – linkedlist', () => {
   });
 });
 
-// ── snapshotSummary ────────────────────────────────────────────────────────
+// snapshotSummary
 
 describe('snapshotSummary', () => {
   it('formats a stack summary with step info', () => {

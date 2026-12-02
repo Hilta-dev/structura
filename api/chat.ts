@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Snapshot } from '../src/ai/buildSnapshot';
 
-// ── Types ──────────────────────────────────────────────────────────────────
+// types
 
 export type ChatMessage = {
   role: 'user' | 'assistant';
@@ -15,7 +15,7 @@ export type ChatRequest = {
 
 export type ChatResponse = { text: string } | { error: string };
 
-// ── Validation ─────────────────────────────────────────────────────────────
+// validation
 
 export function validateRequest(body: unknown): ChatRequest | null {
   if (!body || typeof body !== 'object') return null;
@@ -41,7 +41,7 @@ export function validateRequest(body: unknown): ChatRequest | null {
   return b as unknown as ChatRequest;
 }
 
-// ── System prompt ──────────────────────────────────────────────────────────
+// system prompt
 
 function buildMessages(req: ChatRequest): { role: string; content: string }[] {
   const snap = req.snapshot;
@@ -105,7 +105,7 @@ function buildMessages(req: ChatRequest): { role: string; content: string }[] {
   ];
 }
 
-// ── Core handler ───────────────────────────────────────────────────────────
+// core handler
 
 export async function handleChat(
   body: unknown,
@@ -163,7 +163,7 @@ export async function handleChat(
   }
 }
 
-// ── Vercel serverless export ───────────────────────────────────────────────
+// Vercel serverless export
 
 export default async function handler(
   req: IncomingMessage,

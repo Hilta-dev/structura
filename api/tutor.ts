@@ -66,7 +66,7 @@ function buildMessages(req: TutorRequest): { role: string; content: string }[] {
   ];
 }
 
-// ── Core handler (shared by Vercel export and Vite dev middleware) ─────────
+// core handler (shared by Vercel export and Vite dev middleware)
 
 export async function handleTutor(
   body:    unknown,
@@ -118,7 +118,7 @@ export async function handleTutor(
   }
 }
 
-// ── Vercel serverless export ───────────────────────────────────────────────
+// Vercel serverless export
 
 export default async function handler(
   req: IncomingMessage,

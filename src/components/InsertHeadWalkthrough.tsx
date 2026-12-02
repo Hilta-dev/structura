@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLinkedListStore } from '../store/useLinkedListStore';
 
-const DEFAULT_VAL = 42;
-
-// ── Step chip labels ──────────────────────────────────────────────────────
+// step chip labels
 const STEP_LABELS = ['Ready', 'Allocate', 'Link next', 'Move head'];
 
-// ── Style constants ───────────────────────────────────────────────────────
+// style constants
 const row: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' };
 
 const dimLabel: React.CSSProperties = {
@@ -49,16 +47,19 @@ function stepBadge(active: boolean): React.CSSProperties {
   };
 }
 
-// ── Component ─────────────────────────────────────────────────────────────
+// component
 export default function InsertHeadWalkthrough() {
-  const [inputVal, setInputVal] = useState(String(DEFAULT_VAL));
+  const [inputVal, setInputVal] = useState('');
 
   const store       = useLinkedListStore();
   const walkSteps   = useLinkedListStore((s) => s.walkSteps);
   const walkIndex   = useLinkedListStore((s) => s.walkIndex);
   const walkPlaying = useLinkedListStore((s) => s.walkPlaying);
+  const walkStarted = useLinkedListStore((s) => s.walkStarted);
 
-  const active  = walkSteps.length > 0;
+  // walkLoaded: a walkthrough exists; walkStarted: user has navigated into it
+  const walkLoaded = walkSteps.length > 0;
+  const active  = walkLoaded && walkStarted;
   const total   = walkSteps.length;
   const atEnd   = active && walkIndex >= total - 1;
   const atStart = !active || walkIndex === 0;
@@ -74,10 +75,10 @@ export default function InsertHeadWalkthrough() {
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [walkPlaying, store]);
 
-  // ── Helpers ──────────────────────────────────────────────────────────────
+  // helpers
   function handleClear() {
     store.clear();
-    setInputVal(String(DEFAULT_VAL));
+    setInputVal('');
   }
 
   function runInsertion() {
@@ -96,7 +97,7 @@ export default function InsertHeadWalkthrough() {
     }
   }
 
-  // ── Render ────────────────────────────────────────────────────────────────
+  // render
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
 
@@ -109,11 +110,12 @@ export default function InsertHeadWalkthrough() {
           value={inputVal}
           onChange={(e) => setInputVal(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && runInsertion()}
+          placeholder="value"
           style={inputSt}
         />
 
         <button onClick={runInsertion} style={primaryBtn}>
-          + Insert {inputVal || '…'} at head
+          + Insert at head
         </button>
 
         <button onClick={handleClear} style={ghostBtn}>

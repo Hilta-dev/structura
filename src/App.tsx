@@ -5,7 +5,8 @@ import LinkedListScene from './scene/LinkedListScene';
 import QueueScene from './scene/QueueScene';
 import StackControls from './components/StackControls';
 import QueueControls from './components/QueueControls';
-import InsertHeadWalkthrough from './components/InsertHeadWalkthrough';
+import LinkedListControls from './components/LinkedListControls';
+import MemoryTable from './components/MemoryTable';
 import Timeline from './components/Timeline';
 import PseudocodePanel from './components/PseudocodePanel';
 import StepCaption from './components/StepCaption';
@@ -17,14 +18,25 @@ type NavTab = 'playground' | 'predict' | 'bughunter' | 'practice';
 type Structure = 'linkedlist' | 'stack' | 'queue';
 
 function LLPseudocodePanel() {
-  const pseudocode = useLinkedListStore((s) => s.pseudocode);
-  const walkSteps  = useLinkedListStore((s) => s.walkSteps);
-  const walkIndex  = useLinkedListStore((s) => s.walkIndex);
-  // During a walkthrough, highlight the pseudocode line for the current step.
-  const activeLine = walkSteps.length > 0
+  const pseudocode  = useLinkedListStore((s) => s.pseudocode);
+  const walkSteps   = useLinkedListStore((s) => s.walkSteps);
+  const walkIndex   = useLinkedListStore((s) => s.walkIndex);
+  const walkStarted = useLinkedListStore((s) => s.walkStarted);
+
+  // only highlight once the user has navigated into the walkthrough
+  const activeLine = walkStarted && walkSteps.length > 0
     ? (walkSteps[walkIndex]?.codeLine ?? -1)
     : -1;
-  return <PseudocodePanel pseudocode={pseudocode} activeLine={activeLine} />;
+
+  // Substitute the real address for the placeholder "400" in "newNode = 400"
+  // when the current step has ptrs.newNode set.
+  const curStep = walkSteps.length > 0 ? walkSteps[walkIndex] : null;
+  const realAddr = (curStep as { ptrs?: { newNode?: string | null } } | null)?.ptrs?.newNode ?? null;
+  const displayCode: readonly string[] = realAddr
+    ? pseudocode.map((line) => line.replace(/\bnewNode\s*=\s*400\b/, `newNode = ${realAddr}`))
+    : pseudocode;
+
+  return <PseudocodePanel pseudocode={displayCode} activeLine={activeLine} />;
 }
 
 const NAV_TABS: { id: NavTab; label: string; disabled?: boolean }[] = [
@@ -53,13 +65,13 @@ export default function App() {
 
   return (
     <div
-      style={{ background: 'var(--bg)', color: 'var(--text)', fontFamily: 'var(--font-sans)' }}
-      className="flex flex-col w-screen h-screen overflow-hidden"
+      style={{ color: 'var(--text)', fontFamily: 'var(--font-sans)' }}
+      className="app-bg flex flex-col w-screen h-screen overflow-hidden"
     >
       {/* ── Top bar ─────────────────────────────────────────────────────── */}
       <header
-        style={{ background: 'var(--surface-1)', borderBottom: '1px solid var(--border)' }}
-        className="flex items-center gap-6 px-5 h-11 shrink-0 z-20"
+        style={{ background: 'var(--panel)', borderBottom: '1px solid var(--border)', position: 'relative', zIndex: 20 }}
+        className="flex items-center gap-6 px-5 h-11 shrink-0"
       >
         <span
           style={{ color: 'var(--text)', letterSpacing: '0.12em', fontWeight: 700, fontSize: 13 }}
@@ -95,10 +107,12 @@ export default function App() {
       {/* ── Sub-header: page title + structure switcher ──────────────────── */}
       <div
         style={{
-          background:   'var(--surface-1)',
+          background:   'var(--panel)',
           borderBottom: '1px solid var(--border)',
+          position:     'relative',
+          zIndex:        10,
         }}
-        className="flex items-center justify-between px-5 h-10 shrink-0 z-10"
+        className="flex items-center justify-between px-5 h-10 shrink-0"
       >
         <span style={{ color: 'var(--text-muted)', fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
           The Playground
@@ -136,11 +150,13 @@ export default function App() {
           style={{
             width: 280,
             minWidth: 220,
-            background: 'var(--surface-1)',
+            background: 'var(--panel)',
             borderRight: '1px solid var(--border)',
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
+            position: 'relative',
+            zIndex: 1,
           }}
         >
           {structure === 'linkedlist' && <LLPseudocodePanel />}
@@ -150,7 +166,7 @@ export default function App() {
 
         {/* ── MIDDLE PANEL: 3D scene + timeline ───────────────────────── */}
         <main
-          style={{ background: 'var(--bg)' }}
+          style={{ background: 'transparent' }}
           className="flex flex-col flex-1 min-w-0 relative"
         >
           {/* 3D canvas area — flex-1 so it fills remaining space above caption */}
@@ -159,6 +175,8 @@ export default function App() {
               <Canvas camera={{ fov: 50 }}>
                 <LinkedListScene />
               </Canvas>
+              {/* HTML overlay: memory table, top-right of canvas */}
+              <MemoryTable />
             </div>
             <div className={`absolute inset-0 ${structure === 'stack' ? '' : 'hidden'}`}>
               <Canvas camera={{ fov: 50 }}>
@@ -178,13 +196,15 @@ export default function App() {
           {/* Controls + timeline bar at bottom */}
           <div
             style={{
-              background:   'var(--surface-1)',
+              background:   'var(--panel)',
               borderTop:    '1px solid var(--border)',
+              position:     'relative',
+              zIndex:        1,
             }}
           >
             {/* Operation controls */}
             <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--border-subtle)' }}>
-              {structure === 'linkedlist' && <InsertHeadWalkthrough />}
+              {structure === 'linkedlist' && <LinkedListControls />}
               {structure === 'stack'      && <StackControls />}
               {structure === 'queue'      && <QueueControls />}
             </div>
@@ -203,9 +223,11 @@ export default function App() {
           style={{
             width: 260,
             minWidth: 220,
-            background: 'var(--surface-1)',
+            background: 'var(--panel)',
             borderLeft: '1px solid var(--border)',
             overflow: 'hidden',
+            position: 'relative',
+            zIndex: 1,
           }}
         >
           <RightPanel structure={structure} />

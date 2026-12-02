@@ -52,13 +52,15 @@ export default function PseudocodePanel(props: Props) {
               return (
                 <li
                   key={i}
+                  className="pseudo-line"
                   style={{
                     display:        'flex',
                     gap:            8,
                     borderRadius:   'var(--r-sm)',
-                    padding:        isActive ? '2px 4px 2px 8px' : '2px 4px',
-                    borderLeft:     isActive ? '3px solid var(--accent)' : '3px solid transparent',
-                    background:     isActive ? 'rgba(199,243,107,0.14)' : 'transparent',
+                    padding:        '2px 4px',
+                    paddingLeft:    isActive ? 8 : 4,
+                    borderLeft:     isActive ? '2px solid var(--accent)' : '2px solid transparent',
+                    background:     isActive ? 'var(--active-line-bg)' : 'transparent',
                     color:          isActive ? 'var(--accent)' : 'var(--text-muted)',
                     fontWeight:     isActive ? 700 : 400,
                   }}
