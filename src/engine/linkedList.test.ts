@@ -60,7 +60,7 @@ beforeEach(() => {
   _resetId();
 });
 
-// ─── build helper ─────────────────────────────────────────────────────────────
+// build helper
 
 function buildList(values: number[], capacity = 8): LLState {
   let state = EMPTY;
@@ -72,7 +72,7 @@ function buildList(values: number[], capacity = 8): LLState {
   return state;
 }
 
-// ─── address model ────────────────────────────────────────────────────────────
+// address model
 
 describe('address model', () => {
   it('first node gets address 100', () => {
@@ -123,7 +123,7 @@ describe('address model', () => {
   });
 });
 
-// ─── insertAtBeginning ────────────────────────────────────────────────────────
+// insertAtBeginning
 
 describe('insertAtBeginning', () => {
   it('on empty list: head is the new node, next is null, length 1', () => {
@@ -184,7 +184,7 @@ describe('insertAtBeginning', () => {
   });
 });
 
-// ─── insertAtEnd ──────────────────────────────────────────────────────────────
+// insertAtEnd
 
 describe('insertAtEnd', () => {
   it('on empty list: head is the new node', () => {
@@ -253,7 +253,7 @@ describe('insertAtEnd', () => {
   });
 });
 
-// ─── insertAtPosition ─────────────────────────────────────────────────────────
+// insertAtPosition
 
 describe('insertAtPosition', () => {
   it('[5, 2, 8], insertAtPosition(2, 7) gives [5, 2, 7, 8]', () => {
@@ -339,7 +339,7 @@ describe('insertAtPosition', () => {
   });
 });
 
-// ─── deleteAtBeg ──────────────────────────────────────────────────────────────
+// deleteAtBeg
 
 describe('deleteAtBeg', () => {
   it('[5, 2, 8, 9]: result is [2, 8, 9]', () => {
@@ -389,7 +389,7 @@ describe('deleteAtBeg', () => {
   });
 });
 
-// ─── deleteAtEnd ──────────────────────────────────────────────────────────────
+// deleteAtEnd
 
 describe('deleteAtEnd', () => {
   it('[5, 2, 8, 9]: result is [5, 2, 8]', () => {
@@ -443,7 +443,7 @@ describe('deleteAtEnd', () => {
   });
 });
 
-// ─── deleteAtGivenPos ─────────────────────────────────────────────────────────
+// deleteAtGivenPos
 
 describe('deleteAtGivenPos', () => {
   it('[5, 2, 8, 9], deleteAtGivenPos(3): result is [5, 2, 9]', () => {
@@ -523,7 +523,7 @@ describe('deleteAtGivenPos', () => {
   });
 });
 
-// ─── traverse ─────────────────────────────────────────────────────────────────
+// traverse
 
 describe('traverse', () => {
   it('[5, 2, 8, 9]: view still shows full list; tempPath has 4 ids', () => {
@@ -570,7 +570,7 @@ describe('traverse', () => {
   });
 });
 
-// ─── find ─────────────────────────────────────────────────────────────────────
+// find
 
 describe('find', () => {
   it('[5, 2, 8, 9], find(8): found=true, position=3, tempPath covers nodes 1-3', () => {
@@ -607,7 +607,7 @@ describe('find', () => {
   });
 });
 
-// ─── multi-value insert order ─────────────────────────────────────────────────
+// multi-value insert order
 
 describe('multi-value insert order', () => {
   it('inserting 5, 8, 3 at beginning gives 3, 8, 5 from head', () => {
@@ -625,7 +625,7 @@ describe('multi-value insert order', () => {
   });
 });
 
-// ─── addresses unique across operations ───────────────────────────────────────
+// addresses unique across operations
 
 describe('address uniqueness', () => {
   it('every node id is unique within the list', () => {
@@ -651,7 +651,7 @@ describe('address uniqueness', () => {
   });
 });
 
-// ─── reserveIds ───────────────────────────────────────────────────────────────
+// reserveIds
 
 describe('reserveIds', () => {
   it('returns the requested number of sequential addresses', () => {
@@ -674,7 +674,7 @@ describe('reserveIds', () => {
   });
 });
 
-// ─── newAddress parameter ─────────────────────────────────────────────────────
+// newAddress parameter
 
 describe('insertAtBeginning with newAddress', () => {
   it('uses the provided address instead of allocating a new one', () => {
@@ -722,7 +722,7 @@ describe('insertAtPosition with newAddress', () => {
   });
 });
 
-// ─── reserved-address ordering scenarios ─────────────────────────────────────
+// reserved-address ordering scenarios
 
 describe('reserved-address ordering for multi-value inserts', () => {
   // Helper: simulate the controls logic for Insert Head with "5, 8, 3"

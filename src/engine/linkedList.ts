@@ -3,7 +3,7 @@ import type { Step, LinkedListView, LinkedListNode } from './types';
 export type { LinkedListNode };
 export type LLState = { head: string | null; nodes: LinkedListNode[] };
 
-// ─── address counter ──────────────────────────────────────────────────────────
+// address counter
 // Each new node gets the next 100-based address. Never reused after a delete.
 let _nextAddress = 100;
 
@@ -40,7 +40,7 @@ export function reserveIds(count: number): string[] {
   return ids;
 }
 
-// ─── helpers ──────────────────────────────────────────────────────────────────
+// helpers
 
 function listLength(state: LLState): number {
   let count = 0;
@@ -56,7 +56,7 @@ function view(state: LLState, capacity: number): LinkedListView {
   return { kind: 'linkedList', head: state.head, nodes: state.nodes, capacity };
 }
 
-// ─── Step type ────────────────────────────────────────────────────────────────
+// Step type
 // Pointer variables carried on every step so the scene can draw them.
 // All are address strings or null; i and position are numbers or null.
 export type LLPointers = {
@@ -97,7 +97,7 @@ function mkStep(
   };
 }
 
-// ─── insertAtBeginning ────────────────────────────────────────────────────────
+// insertAtBeginning
 //
 // DISPLAY "Enter the data you want to insert"
 // GET newNode -> data
@@ -149,7 +149,7 @@ export function insertAtBeginning(
   void linkedNodes; // suppress unused warning
 }
 
-// ─── insertAtEnd ──────────────────────────────────────────────────────────────
+// insertAtEnd
 //
 // newNode = 400                              // line 1 (address shown symbolically)
 // DISPLAY "Enter the data you want to insert"  // 2
@@ -243,7 +243,7 @@ export function insertAtEnd(
   return steps;
 }
 
-// ─── insertAtPosition ─────────────────────────────────────────────────────────
+// insertAtPosition
 //
 // newNode = 400                                            // 1
 // i = 1                                                   // 2
@@ -360,7 +360,7 @@ export function insertAtPosition(
   return steps;
 }
 
-// ─── deleteAtBeg ──────────────────────────────────────────────────────────────
+// deleteAtBeg
 //
 // IF(head == NULL) THEN          // 1
 //   DISPLAY "List is empty!"     // 2
@@ -404,7 +404,7 @@ export function deleteAtBeg(state: LLState, capacity: number): LLStep[] {
   return steps;
 }
 
-// ─── deleteAtEnd ──────────────────────────────────────────────────────────────
+// deleteAtEnd
 //
 // IF(head == NULL) THEN //added        // 1
 //   DISPLAY "List is empty!"           // 2
@@ -493,7 +493,7 @@ export function deleteAtEnd(state: LLState, capacity: number): LLStep[] {
   return steps;
 }
 
-// ─── deleteAtGivenPos ─────────────────────────────────────────────────────────
+// deleteAtGivenPos
 //
 // temp = head                                              // 1
 // i = 1 //added                                           // 2
@@ -609,7 +609,7 @@ export function deleteAtGivenPos(state: LLState, capacity: number, position: num
   return steps;
 }
 
-// ─── traverse ─────────────────────────────────────────────────────────────────
+// traverse
 //
 // IF(head == NULL) THEN          // 1
 //   DISPLAY "List is empty!"     // 2
@@ -667,7 +667,7 @@ export function traverse(state: LLState, capacity: number): LLStep[] {
   return steps;
 }
 
-// ─── find ─────────────────────────────────────────────────────────────────────
+// find
 // (not in the DSA521S notes; kept from previous version for the AI tutor)
 export function find(state: LLState, capacity: number, x: number): LLStep[] {
   const steps: LLStep[] = [];
@@ -721,7 +721,7 @@ export function find(state: LLState, capacity: number, x: number): LLStep[] {
   return steps;
 }
 
-// ─── backward-compatible aliases ──────────────────────────────────────────────
+// backward-compatible aliases
 // The store and UI still import the old names; map them to the new functions.
 export const insertAfterPosition = insertAtPosition;
 export const deleteAtBeginning   = deleteAtBeg;

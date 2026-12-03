@@ -7,7 +7,7 @@ import { useLinkedListStore, getAddress } from '../store/useLinkedListStore';
 import { usePlaygroundStore } from '../store/usePlaygroundStore';
 import type { LLPointers } from '../engine/linkedList';
 
-// ─── pointer colours (match the 3D scene tags) ────────────────────────────────
+// pointer colours (match the 3D scene tags)
 const PTR_COLORS: Record<keyof Omit<LLPointers, 'i' | 'position'>, string> = {
   newNode:  '#c2b2fd', // purple
   temp:     '#c7f36b', // lime
@@ -33,7 +33,7 @@ function getPointerBadges(nodeId: string, ptrs: LLPointers): string[] {
   return badges;
 }
 
-// ─── component ────────────────────────────────────────────────────────────────
+// component
 
 export default function MemoryTable() {
   const [hidden, setHidden] = useState(false);
@@ -171,7 +171,7 @@ export default function MemoryTable() {
   );
 }
 
-// ─── styles ───────────────────────────────────────────────────────────────────
+// styles
 
 const containerStyle: React.CSSProperties = {
   position:     'absolute',
@@ -250,7 +250,7 @@ function tdStyle(freed: boolean): React.CSSProperties {
   };
 }
 
-// ─── stack + queue tables ─────────────────────────────────────────────────────
+// stack + queue tables
 // Same panel, columns and hide behaviour as the linked list table above, filled
 // from the current Time Machine step's StackView / QueueView.
 

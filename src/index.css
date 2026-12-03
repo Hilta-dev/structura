@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* ── Design tokens ────────────────────────────────────────────────────── */
+/* Design tokens */
 :root {
   /* Surfaces */
   --bg:          #07090C;
@@ -57,7 +57,7 @@
   --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, monospace;
 }
 
-/* ── Base ─────────────────────────────────────────────────────────────── */
+/* Base */
 *, *::before, *::after { box-sizing: border-box; }
 
 html, body, #root {
@@ -72,12 +72,12 @@ html, body, #root {
   -webkit-font-smoothing: antialiased;
 }
 
-/* ── Scrollbar ────────────────────────────────────────────────────────── */
+/* Scrollbar */
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 
-/* ── App background: radial green glow + fine grid ────────────────────── */
+/* App background: radial green glow + fine grid */
 .app-bg {
   position: relative;
   background: var(--bg);
@@ -113,7 +113,7 @@ html, body, #root {
   }
 }
 
-/* ── Panel base ────────────────────────────────────────────────────────── */
+/* Panel base */
 .panel {
   background: var(--panel);
   border: 1px solid var(--border);
@@ -125,7 +125,7 @@ html, body, #root {
   box-shadow: 0 0 0 1px var(--accent-glow), 0 0 16px 0 rgba(185,237,101,0.08);
 }
 
-/* ── Buttons ──────────────────────────────────────────────────────────── */
+/* Buttons */
 
 /* Primary lime button */
 .btn-primary {
@@ -214,7 +214,7 @@ html, body, #root {
   cursor: default;
 }
 
-/* ── Range / Time-machine slider ─────────────────────────────────────── */
+/* Range / Time-machine slider */
 /* Custom range to get a thin track, lime fill & glowing thumb. */
 .tm-range {
   -webkit-appearance: none;
@@ -293,7 +293,7 @@ html, body, #root {
   .tm-range::-moz-range-thumb     { transition: none; }
 }
 
-/* ── Pseudocode active line transition ───────────────────────────────── */
+/* Pseudocode active line transition */
 .pseudo-line {
   transition: background 0.2s ease, color 0.2s ease, border-left-color 0.2s ease;
 }
@@ -302,7 +302,7 @@ html, body, #root {
   .pseudo-line { transition: none; }
 }
 
-/* ── Luna input focus glow ───────────────────────────────────────────── */
+/* Luna input focus glow */
 .luna-input-wrap {
   display: flex;
   align-items: center;

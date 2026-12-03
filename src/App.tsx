@@ -87,7 +87,7 @@ function PlaygroundPage({
 }) {
   return (
     <>
-      {/* ── Sub-header: page title + structure switcher ──────────────────── */}
+      {/* Sub-header: page title + structure switcher */}
       <div
         style={{
           background:   'var(--panel)',
@@ -125,10 +125,10 @@ function PlaygroundPage({
         </div>
       </div>
 
-      {/* ── Three-column body ────────────────────────────────────────────── */}
+      {/* Three-column body */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
 
-        {/* ── LEFT PANEL: pseudocode ───────────────────────────────────── */}
+        {/* LEFT PANEL: pseudocode */}
         <aside
           style={{
             width: 280,
@@ -147,7 +147,7 @@ function PlaygroundPage({
           {structure === 'queue'      && <PseudocodePanel />}
         </aside>
 
-        {/* ── MIDDLE PANEL: 3D scene + timeline ───────────────────────── */}
+        {/* MIDDLE PANEL: 3D scene + timeline */}
         <main
           style={{ background: 'transparent' }}
           className="flex flex-col flex-1 min-w-0 relative"
@@ -203,7 +203,7 @@ function PlaygroundPage({
           </div>
         </main>
 
-        {/* ── RIGHT PANEL: learning partner ───────────────────────────── */}
+        {/* RIGHT PANEL: learning partner */}
         <aside
           style={{
             width: 260,
@@ -255,7 +255,7 @@ export default function App() {
       style={{ color: 'var(--text)', fontFamily: 'var(--font-sans)' }}
       className="app-bg flex flex-col w-screen h-screen overflow-hidden"
     >
-      {/* ── Top bar ─────────────────────────────────────────────────────── */}
+      {/* Top bar */}
       <header
         style={{ background: 'var(--panel)', borderBottom: '1px solid var(--border)', position: 'relative', zIndex: 20 }}
         className="flex items-center gap-6 px-5 h-11 shrink-0"

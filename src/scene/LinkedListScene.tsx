@@ -20,7 +20,7 @@ import {
   COLOR_ERROR,
 } from './sceneColors';
 
-// ─── geometry constants ───────────────────────────────────────────────────────
+// geometry constants
 const NODE_H = 0.8;
 const NODE_D = 0.8;
 const DATA_W = 1.0;
@@ -62,7 +62,7 @@ function nodeOpacity(kind: NodeKind): number {
   return kind === 'freed' ? 0.25 : 1.0;
 }
 
-// ─── pointer tag ─────────────────────────────────────────────────────────────
+// pointer tag
 // Small badge above or below a node showing a pointer name.
 
 type PtrTagProps = {
@@ -87,7 +87,7 @@ function PtrTag({ label, x, yOffset, color }: PtrTagProps) {
   );
 }
 
-// ─── LLNode ───────────────────────────────────────────────────────────────────
+// LLNode
 function LLNode({
   node,
   index,
@@ -171,7 +171,7 @@ function LLNode({
   );
 }
 
-// ─── Arrow ────────────────────────────────────────────────────────────────────
+// Arrow
 function Arrow({ fromIndex }: { fromIndex: number }) {
   const startX = nodeX(fromIndex) + DATA_W / 2 + PTR_W / 2 + 0.05;
   const endX   = nodeX(fromIndex + 1) - NODE_W / 2 - 0.05;
@@ -201,7 +201,7 @@ function Arrowhead({ x, y }: { x: number; y: number }) {
   );
 }
 
-// ─── HeadBox ──────────────────────────────────────────────────────────────────
+// HeadBox
 function HeadBox({ headAddress }: { headAddress: string }) {
   const boxX       = -STEP - 0.4;
   const arrowStart = boxX + 0.6;
@@ -245,7 +245,7 @@ function HeadBox({ headAddress }: { headAddress: string }) {
   );
 }
 
-// ─── camera rig ───────────────────────────────────────────────────────────────
+// camera rig
 function LLCameraRig({ nodeCount }: { nodeCount: number }) {
   const { camera, controls } = useThree() as { camera: THREE.PerspectiveCamera; controls: unknown };
   const targetRef = useRef(new THREE.Vector3());
@@ -270,7 +270,7 @@ function LLCameraRig({ nodeCount }: { nodeCount: number }) {
   return null;
 }
 
-// ─── pointer tags overlay ─────────────────────────────────────────────────────
+// pointer tags overlay
 // Tags are rendered outside LLNode so they can be z-stacked without clipping.
 
 type TagEntry = { label: string; color: string };
@@ -299,7 +299,7 @@ function buildTags(
   return above;
 }
 
-// ─── scene root ───────────────────────────────────────────────────────────────
+// scene root
 export default function LinkedListScene() {
   const listState     = useLinkedListStore((s) => s.listState);
   const highlights    = useLinkedListStore((s) => s.highlights);
