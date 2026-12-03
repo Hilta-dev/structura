@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import StackScene from './scene/StackScene';
 import LinkedListScene from './scene/LinkedListScene';
@@ -53,23 +53,38 @@ const STRUCTURES: { id: Structure; label: string; disabled?: boolean }[] = [
   { id: 'queue',      label: 'Queue' },
 ];
 
+const HASH_STRUCTURES: Record<string, Structure> = {
+  'linked-list': 'linkedlist',
+  linkedlist:    'linkedlist',
+  stack:         'stack',
+  queue:         'queue',
+};
+
+function hashSegments(hash: string): string[] {
+  return hash.replace(/^#/, '').split('/').map((s) => s.trim().toLowerCase()).filter(Boolean);
+}
+
 function routeFromHash(hash: string): Route {
-  const path = hash.replace(/^#/, '').replace(/^\/+|\/+$/g, '').toLowerCase();
-  if (path === 'playground') return 'playground';
-  if (path === 'practice')   return 'practice';
+  const [first] = hashSegments(hash);
+  if (first === 'playground') return 'playground';
+  if (first === 'practice')   return 'practice';
   return 'home';
 }
 
-function PlaygroundPage() {
-  const [structure, setStructure] = useState<Structure>('linkedlist');
+// #/playground/linked-list -> 'linkedlist'; plain #/playground -> null (keep current tab)
+function structureFromHash(hash: string): Structure | null {
+  const [first, second] = hashSegments(hash);
+  if (first !== 'playground' || !second) return null;
+  return HASH_STRUCTURES[second] ?? null;
+}
 
-  function handleStructureChange(id: Structure) {
-    if (id === structure) return;
-    setStructure(id);
-    // reset the shared playground store when switching tabs
-    usePlaygroundStore.getState().loadSteps([], []);
-  }
-
+function PlaygroundPage({
+  structure,
+  onStructureChange,
+}: {
+  structure: Structure;
+  onStructureChange: (id: Structure) => void;
+}) {
   return (
     <>
       {/* ── Sub-header: page title + structure switcher ──────────────────── */}
@@ -91,7 +106,7 @@ function PlaygroundPage() {
             <button
               key={s.id}
               disabled={s.disabled}
-              onClick={() => !s.disabled && handleStructureChange(s.id)}
+              onClick={() => !s.disabled && onStructureChange(s.id)}
               style={{
                 color:        s.disabled ? 'var(--text-dim)' : structure === s.id ? 'var(--text)' : 'var(--text-muted)',
                 background:   structure === s.id && !s.disabled ? 'var(--accent-dim)' : 'transparent',
@@ -207,9 +222,23 @@ function PlaygroundPage() {
 
 export default function App() {
   const [route, setRoute] = useState<Route>(() => routeFromHash(window.location.hash));
+  const [structure, setStructure] = useState<Structure>(() => structureFromHash(window.location.hash) ?? 'linkedlist');
+  const structureRef = useRef(structure);
+
+  function selectStructure(id: Structure) {
+    if (id === structureRef.current) return;
+    structureRef.current = id;
+    setStructure(id);
+    // reset the shared playground store when switching tabs
+    usePlaygroundStore.getState().loadSteps([], []);
+  }
 
   useEffect(() => {
-    const onHashChange = () => setRoute(routeFromHash(window.location.hash));
+    const onHashChange = () => {
+      setRoute(routeFromHash(window.location.hash));
+      const next = structureFromHash(window.location.hash);
+      if (next) selectStructure(next);
+    };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
@@ -260,7 +289,7 @@ export default function App() {
       </header>
 
       {route === 'home'       && <Home />}
-      {route === 'playground' && <PlaygroundPage />}
+      {route === 'playground' && <PlaygroundPage structure={structure} onStructureChange={selectStructure} />}
       {route === 'practice'   && <Practice />}
     </div>
   );

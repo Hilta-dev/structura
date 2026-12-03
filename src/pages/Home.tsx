@@ -67,7 +67,7 @@ export default function Home() {
         </div>
 
         <div className="home-cards">
-          <article className="panel home-card">
+          <a className="panel home-card" href="#/playground/linked-list">
             <div className="home-card-art">
               <svg viewBox="0 0 168 56" className="home-diagram" aria-hidden="true">
                 <rect x="6" y="16" width="34" height="26" rx="6" />
@@ -86,12 +86,12 @@ export default function Home() {
               <li className="home-op">Traverse</li>
               <li className="home-op">Find</li>
             </ul>
-            <a className="home-card-link" href="#/playground">
+            <span className="home-card-link">
               Explore in Playground
-            </a>
-          </article>
+            </span>
+          </a>
 
-          <article className="panel home-card">
+          <a className="panel home-card" href="#/playground/stack">
             <div className="home-card-art">
               <svg viewBox="0 0 168 56" className="home-diagram" aria-hidden="true">
                 <rect x="62" y="33" width="44" height="15" rx="5" />
@@ -107,12 +107,12 @@ export default function Home() {
               <li className="home-op">Peek</li>
               <li className="home-op">isEmpty</li>
             </ul>
-            <a className="home-card-link" href="#/playground">
+            <span className="home-card-link">
               Explore in Playground
-            </a>
-          </article>
+            </span>
+          </a>
 
-          <article className="panel home-card">
+          <a className="panel home-card" href="#/playground/queue">
             <div className="home-card-art">
               <svg viewBox="0 0 168 56" className="home-diagram" aria-hidden="true">
                 <rect x="44" y="16" width="30" height="26" rx="6" />
@@ -130,10 +130,10 @@ export default function Home() {
               <li className="home-op">Peek</li>
               <li className="home-op">isEmpty</li>
             </ul>
-            <a className="home-card-link" href="#/playground">
+            <span className="home-card-link">
               Explore in Playground
-            </a>
-          </article>
+            </span>
+          </a>
         </div>
       </section>
 
