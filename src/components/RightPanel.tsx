@@ -21,13 +21,6 @@ type Message = { role: 'user' | 'assistant'; content: string };
 
 type Props = { structure: StructureKind };
 
-// one greeting per structure, shown when the chat is empty
-const GREETINGS: Record<StructureKind, string> = {
-  linkedlist: "Hey, I'm Luna. Linked lists are my thing: head pointers, next pointers, all of it. Fire away.",
-  stack:      "Hey, I'm Luna. Stacks are my thing: push, pop, top. Fire away.",
-  queue:      "Hey, I'm Luna. Queues are my thing: front, rear, enqueue, dequeue. Fire away.",
-};
-
 // component
 
 export default function RightPanel({ structure }: Props) {
@@ -103,25 +96,6 @@ export default function RightPanel({ structure }: Props) {
 
       {/* messages area */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {/* greeting shown when no messages yet */}
-        {messages.length === 0 && !loading && (
-          <div
-            style={{
-              alignSelf:    'flex-start',
-              maxWidth:     '90%',
-              background:   'var(--bg2)',
-              border:       '1px solid var(--border)',
-              borderRadius: 'var(--r-md)',
-              padding:      '7px 11px',
-              fontSize:     12,
-              lineHeight:   1.6,
-              color:        'var(--text-muted)',
-            }}
-          >
-            {GREETINGS[structure]}
-          </div>
-        )}
-
         {messages.map((m, i) => (
           <div
             key={i}

@@ -6,7 +6,7 @@ import QueueScene from './scene/QueueScene';
 import StackControls from './components/StackControls';
 import QueueControls from './components/QueueControls';
 import LinkedListControls from './components/LinkedListControls';
-import MemoryTable from './components/MemoryTable';
+import MemoryTable, { StackMemoryTable, QueueMemoryTable } from './components/MemoryTable';
 import Timeline from './components/Timeline';
 import PseudocodePanel from './components/PseudocodePanel';
 import StepCaption from './components/StepCaption';
@@ -182,11 +182,13 @@ export default function App() {
               <Canvas camera={{ fov: 50 }}>
                 <StackScene />
               </Canvas>
+              <StackMemoryTable />
             </div>
             <div className={`absolute inset-0 ${structure === 'queue' ? '' : 'hidden'}`}>
               <Canvas camera={{ fov: 50 }}>
                 <QueueScene />
               </Canvas>
+              <QueueMemoryTable />
             </div>
           </div>
 

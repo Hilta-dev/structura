@@ -4,6 +4,7 @@
 
 import { useState } from 'react';
 import { useLinkedListStore, getAddress } from '../store/useLinkedListStore';
+import { usePlaygroundStore } from '../store/usePlaygroundStore';
 import type { LLPointers } from '../engine/linkedList';
 
 // ─── pointer colours (match the 3D scene tags) ────────────────────────────────
@@ -247,4 +248,153 @@ function tdStyle(freed: boolean): React.CSSProperties {
     color:    freed ? '#443344' : 'var(--text-muted)',
     whiteSpace: 'nowrap',
   };
+}
+
+// ─── stack + queue tables ─────────────────────────────────────────────────────
+// Same panel, columns and hide behaviour as the linked list table above, filled
+// from the current Time Machine step's StackView / QueueView.
+
+type SlotChip = { label: string; color: string };
+type SlotRow  = { index: number; value: number | null; chips: SlotChip[] };
+
+const CHIP_TOP   = '#c7f36b'; // lime, matches the stack TOP tag
+const CHIP_FRONT = '#7ec8e3'; // cyan, matches the queue FRONT tag
+const CHIP_REAR  = '#f9a870'; // orange, matches the queue REAR tag
+
+const SLOT_BASE_ADDRESS = 400;
+const SLOT_STRIDE       = 4;
+
+function slotAddress(index: number): number {
+  return SLOT_BASE_ADDRESS + index * SLOT_STRIDE;
+}
+
+function chipStyle(color: string): React.CSSProperties {
+  return {
+    display:       'inline-block',
+    fontSize:      8,
+    fontWeight:    700,
+    letterSpacing: '0.03em',
+    color,
+    border:        `1px solid ${color}`,
+    borderRadius:  2,
+    padding:       '0 3px',
+    marginRight:   2,
+    lineHeight:    '14px',
+    whiteSpace:    'nowrap',
+  };
+}
+
+/** Panel shell shared by the stack and queue tables. */
+function SlotMemoryTable({ rows }: { rows: SlotRow[] }) {
+  const [hidden, setHidden] = useState(false);
+
+  if (hidden) {
+    return (
+      <div style={containerStyle}>
+        <button style={hideBtnStyle} onClick={() => setHidden(false)} title="Show memory table">
+          MEM
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div style={containerStyle}>
+      {/* header row */}
+      <div style={headerRowStyle}>
+        <span style={headerTextStyle}>Memory</span>
+        <button style={hideBtnStyle} onClick={() => setHidden(true)} title="Hide memory table">
+          Hide
+        </button>
+      </div>
+
+      <table style={tableStyle}>
+        <thead>
+          <tr>
+            {(['Address', 'Index', 'Value'] as const).map((h) => (
+              <th key={h} style={thStyle}>{h}</th>
+            ))}
+            <th style={{ ...thStyle, minWidth: 0, padding: '2px 0' }} />
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const hl = row.chips[0]?.color ?? null;
+            return (
+              <tr
+                key={row.index}
+                style={{
+                  background: hl ? `${hl}22` : 'transparent',
+                  borderLeft: hl ? `2px solid ${hl}` : '2px solid transparent',
+                  transition: 'background 0.2s',
+                }}
+              >
+                <td style={tdStyle(false)}>{slotAddress(row.index)}</td>
+                <td style={tdStyle(false)}>{row.index}</td>
+                <td style={{ ...tdStyle(false), fontWeight: 700 }}>
+                  {row.value === null ? '—' : String(row.value)}
+                </td>
+                <td style={{ padding: '1px 2px 1px 4px', verticalAlign: 'middle' }}>
+                  {row.chips.map((c) => (
+                    <span key={c.label} style={chipStyle(c.color)}>{c.label}</span>
+                  ))}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Stack slot table — one row per slot, TOP chip on the topmost filled slot. */
+export function StackMemoryTable() {
+  const steps       = usePlaygroundStore((s) => s.steps);
+  const currentStep = usePlaygroundStore((s) => s.currentStep);
+  const fallback    = usePlaygroundStore((s) => s.capacity);
+
+  const step = steps[currentStep];
+  const view = step && step.view.kind === 'stack' ? step.view : null;
+
+  const capacity = view?.capacity ?? fallback;
+  const items    = view?.items ?? [];
+  const top      = items.length - 1;
+
+  const rows: SlotRow[] = Array.from({ length: capacity }, (_, index) => ({
+    index,
+    value: index < items.length ? items[index].value : null,
+    chips: index === top ? [{ label: 'TOP', color: CHIP_TOP }] : [],
+  }));
+
+  return <SlotMemoryTable rows={rows} />;
+}
+
+/** Queue slot table — one row per slot, FRONT and REAR chips on their slots. */
+export function QueueMemoryTable() {
+  const steps       = usePlaygroundStore((s) => s.steps);
+  const currentStep = usePlaygroundStore((s) => s.currentStep);
+  const fallback    = usePlaygroundStore((s) => s.capacity);
+
+  const step = steps[currentStep];
+  const view = step && step.view.kind === 'queue' ? step.view : null;
+
+  const capacity = view?.capacity ?? fallback;
+  const items    = view?.items ?? [];
+  const front    = view?.front ?? 0;
+  const rear     = view?.rear ?? -1;
+  const occupied = items.length > 0;
+
+  const rows: SlotRow[] = Array.from({ length: capacity }, (_, index) => {
+    const offset = index - front;
+    const filled = occupied && offset >= 0 && offset < items.length;
+
+    const chips: SlotChip[] = [];
+    if (occupied && index === front) chips.push({ label: 'FRONT', color: CHIP_FRONT });
+    if (rear >= 0 && index === rear) chips.push({ label: 'REAR', color: CHIP_REAR });
+
+    return { index, value: filled ? items[offset].value : null, chips };
+  });
+
+  return <SlotMemoryTable rows={rows} />;
 }
