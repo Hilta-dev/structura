@@ -121,7 +121,7 @@ describe('invalid position', () => {
   });
 });
 
-// ─── committed list (operations chain) ───────────────────────────────────────
+// committed list (operations chain)
 
 describe('committed list', () => {
   /** Walk the linked list and return data values in order. */
@@ -183,7 +183,7 @@ describe('committed list', () => {
   });
 });
 
-// ─── localStorage persistence ─────────────────────────────────────────────────
+// localStorage persistence
 
 describe('localStorage persistence', () => {
   it('saved data is loaded back: same nodes and head', () => {

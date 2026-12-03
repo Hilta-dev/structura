@@ -25,7 +25,7 @@ import {
   findPseudocode,
 } from '../lessons/linkedListPseudocode';
 
-// ─── address helpers ──────────────────────────────────────────────────────────
+// address helpers
 // Node IDs are address strings ("100", "200", …) so conversion is trivial.
 // The map / reset API is kept for backward compatibility with existing tests.
 const _addressMap: Map<string, number> = new Map();
@@ -45,7 +45,7 @@ export function getAddressMap(): ReadonlyMap<string, number> {
   return _addressMap;
 }
 
-// ─── localStorage ─────────────────────────────────────────────────────────────
+// localStorage
 
 const LS_KEY = 'structura-ll';
 
@@ -83,7 +83,7 @@ function clearStorage(): void {
   try { localStorage.removeItem(LS_KEY); } catch { /* ignore */ }
 }
 
-// ─── initial state from localStorage ─────────────────────────────────────────
+// initial state from localStorage
 
 const EMPTY: LLState = { head: null, nodes: [] };
 
@@ -96,7 +96,7 @@ function loadInitial(): LLState {
   return EMPTY;
 }
 
-// ─── types ────────────────────────────────────────────────────────────────────
+// types
 
 type LLStep = ReturnType<typeof insertAtBeginning>[number];
 
@@ -147,7 +147,7 @@ type LLStoreActions = {
   walkToggle: () => void;
 };
 
-// ─── helpers ──────────────────────────────────────────────────────────────────
+// helpers
 
 const WALK_OFF: Pick<
   LLStoreState,
@@ -205,7 +205,7 @@ function showStep(
   };
 }
 
-// ─── store ────────────────────────────────────────────────────────────────────
+// store
 
 const _initial = loadInitial();
 

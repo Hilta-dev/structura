@@ -24,7 +24,7 @@ import {
 
 const SPEED_OPTIONS = [0.5, 1, 2, 4];
 
-// ─── styles ───────────────────────────────────────────────────────────────────
+// styles
 
 const inputSt: React.CSSProperties = {
   background: 'var(--bg2)', border: '1px solid var(--border)',
@@ -41,7 +41,7 @@ const dimLabel: React.CSSProperties = {
   textTransform: 'uppercase', color: 'var(--text-dim)', flexShrink: 0,
 };
 
-// ─── value parsing ────────────────────────────────────────────────────────────
+// value parsing
 
 /** Parse "5, 8, 3" or "5 8 3" into [5, 8, 3]. Returns [] if no valid numbers. */
 function parseValues(raw: string): number[] {
@@ -51,7 +51,7 @@ function parseValues(raw: string): number[] {
     .filter((n) => !isNaN(n));
 }
 
-// ─── multi-value walk builder ─────────────────────────────────────────────────
+// multi-value walk builder
 
 type LLStep = ReturnType<typeof insertAtBeginning>[number];
 
@@ -86,7 +86,7 @@ function chainSteps(
   return all;
 }
 
-// ─── component ────────────────────────────────────────────────────────────────
+// component
 
 export default function LinkedListControls() {
   const [valInput, setValInput] = useState('');
@@ -115,7 +115,7 @@ export default function LinkedListControls() {
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
   }, [walkPlaying, speed, store]);
 
-  // ─── helpers ────────────────────────────────────────────────────────────────
+  // helpers
 
   /** Operations always start from the final committed list. */
   function getBase(): LLState {
