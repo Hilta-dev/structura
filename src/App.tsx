@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import StackScene from './scene/StackScene';
 import LinkedListScene from './scene/LinkedListScene';
@@ -11,10 +11,12 @@ import Timeline from './components/Timeline';
 import PseudocodePanel from './components/PseudocodePanel';
 import StepCaption from './components/StepCaption';
 import RightPanel from './components/RightPanel';
+import Home from './pages/Home';
+import Practice from './pages/Practice';
 import { useLinkedListStore } from './store/useLinkedListStore';
 import { usePlaygroundStore } from './store/usePlaygroundStore';
 
-type NavTab = 'playground' | 'predict' | 'bughunter' | 'practice';
+type Route = 'home' | 'playground' | 'practice';
 type Structure = 'linkedlist' | 'stack' | 'queue';
 
 function LLPseudocodePanel() {
@@ -39,11 +41,10 @@ function LLPseudocodePanel() {
   return <PseudocodePanel pseudocode={displayCode} activeLine={activeLine} />;
 }
 
-const NAV_TABS: { id: NavTab; label: string; disabled?: boolean }[] = [
+const NAV_TABS: { id: Route; label: string }[] = [
+  { id: 'home',       label: 'Home' },
   { id: 'playground', label: 'Playground' },
-  { id: 'predict',    label: 'Predict',     disabled: true },
-  { id: 'bughunter',  label: 'Bug Hunter',  disabled: true },
-  { id: 'practice',   label: 'Practice',    disabled: true },
+  { id: 'practice',   label: 'Practice' },
 ];
 
 const STRUCTURES: { id: Structure; label: string; disabled?: boolean }[] = [
@@ -52,58 +53,40 @@ const STRUCTURES: { id: Structure; label: string; disabled?: boolean }[] = [
   { id: 'queue',      label: 'Queue' },
 ];
 
-export default function App() {
-  const [navTab, setNavTab]       = useState<NavTab>('playground');
-  const [structure, setStructure] = useState<Structure>('linkedlist');
+const HASH_STRUCTURES: Record<string, Structure> = {
+  'linked-list': 'linkedlist',
+  linkedlist:    'linkedlist',
+  stack:         'stack',
+  queue:         'queue',
+};
 
-  function handleStructureChange(id: Structure) {
-    if (id === structure) return;
-    setStructure(id);
-    // reset the shared playground store when switching tabs
-    usePlaygroundStore.getState().loadSteps([], []);
-  }
+function hashSegments(hash: string): string[] {
+  return hash.replace(/^#/, '').split('/').map((s) => s.trim().toLowerCase()).filter(Boolean);
+}
 
+function routeFromHash(hash: string): Route {
+  const [first] = hashSegments(hash);
+  if (first === 'playground') return 'playground';
+  if (first === 'practice')   return 'practice';
+  return 'home';
+}
+
+// #/playground/linked-list -> 'linkedlist'; plain #/playground -> null (keep current tab)
+function structureFromHash(hash: string): Structure | null {
+  const [first, second] = hashSegments(hash);
+  if (first !== 'playground' || !second) return null;
+  return HASH_STRUCTURES[second] ?? null;
+}
+
+function PlaygroundPage({
+  structure,
+  onStructureChange,
+}: {
+  structure: Structure;
+  onStructureChange: (id: Structure) => void;
+}) {
   return (
-    <div
-      style={{ color: 'var(--text)', fontFamily: 'var(--font-sans)' }}
-      className="app-bg flex flex-col w-screen h-screen overflow-hidden"
-    >
-      {/* ── Top bar ─────────────────────────────────────────────────────── */}
-      <header
-        style={{ background: 'var(--panel)', borderBottom: '1px solid var(--border)', position: 'relative', zIndex: 20 }}
-        className="flex items-center gap-6 px-5 h-11 shrink-0"
-      >
-        <span
-          style={{ color: 'var(--text)', letterSpacing: '0.12em', fontWeight: 700, fontSize: 13 }}
-          className="uppercase tracking-widest select-none"
-        >
-          STRUCTURA
-        </span>
-
-        <nav className="flex items-center gap-1">
-          {NAV_TABS.map((t) => (
-            <button
-              key={t.id}
-              disabled={t.disabled}
-              onClick={() => !t.disabled && setNavTab(t.id)}
-              style={{
-                color:            t.disabled ? 'var(--text-dim)' : navTab === t.id ? 'var(--text)' : 'var(--text-muted)',
-                background:       navTab === t.id && !t.disabled ? 'var(--surface-2)' : 'transparent',
-                borderRadius:     'var(--r-sm)',
-                fontWeight:       navTab === t.id && !t.disabled ? 600 : 400,
-                fontSize:         12,
-                padding:          '3px 10px',
-                cursor:           t.disabled ? 'default' : 'pointer',
-                border:           'none',
-                transition:       'color 0.15s, background 0.15s',
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
-        </nav>
-      </header>
-
+    <>
       {/* ── Sub-header: page title + structure switcher ──────────────────── */}
       <div
         style={{
@@ -123,7 +106,7 @@ export default function App() {
             <button
               key={s.id}
               disabled={s.disabled}
-              onClick={() => !s.disabled && handleStructureChange(s.id)}
+              onClick={() => !s.disabled && onStructureChange(s.id)}
               style={{
                 color:        s.disabled ? 'var(--text-dim)' : structure === s.id ? 'var(--text)' : 'var(--text-muted)',
                 background:   structure === s.id && !s.disabled ? 'var(--accent-dim)' : 'transparent',
@@ -235,6 +218,81 @@ export default function App() {
           <RightPanel structure={structure} />
         </aside>
       </div>
+    </>
+  );
+}
+
+export default function App() {
+  const [route, setRoute] = useState<Route>(() => routeFromHash(window.location.hash));
+  const [structure, setStructure] = useState<Structure>(() => structureFromHash(window.location.hash) ?? 'linkedlist');
+  const structureRef = useRef(structure);
+
+  function selectStructure(id: Structure) {
+    if (id === structureRef.current) return;
+    structureRef.current = id;
+    setStructure(id);
+    // reset the shared playground store when switching tabs
+    usePlaygroundStore.getState().loadSteps([], []);
+  }
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setRoute(routeFromHash(window.location.hash));
+      const next = structureFromHash(window.location.hash);
+      if (next) selectStructure(next);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  function navigate(id: Route) {
+    const hash = id === 'home' ? '#/' : `#/${id}`;
+    if (window.location.hash !== hash) window.location.hash = hash;
+  }
+
+  return (
+    <div
+      style={{ color: 'var(--text)', fontFamily: 'var(--font-sans)' }}
+      className="app-bg flex flex-col w-screen h-screen overflow-hidden"
+    >
+      {/* ── Top bar ─────────────────────────────────────────────────────── */}
+      <header
+        style={{ background: 'var(--panel)', borderBottom: '1px solid var(--border)', position: 'relative', zIndex: 20 }}
+        className="flex items-center gap-6 px-5 h-11 shrink-0"
+      >
+        <span
+          style={{ color: 'var(--text)', letterSpacing: '0.12em', fontWeight: 700, fontSize: 13 }}
+          className="uppercase tracking-widest select-none"
+        >
+          STRUCTURA
+        </span>
+
+        <nav className="flex items-center gap-1">
+          {NAV_TABS.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => navigate(t.id)}
+              style={{
+                color:        route === t.id ? 'var(--text)' : 'var(--text-muted)',
+                background:   route === t.id ? 'var(--surface-2)' : 'transparent',
+                borderRadius: 'var(--r-sm)',
+                fontWeight:   route === t.id ? 600 : 400,
+                fontSize:     12,
+                padding:      '3px 10px',
+                cursor:       'pointer',
+                border:       'none',
+                transition:   'color 0.15s, background 0.15s',
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      {route === 'home'       && <Home />}
+      {route === 'playground' && <PlaygroundPage structure={structure} onStructureChange={selectStructure} />}
+      {route === 'practice'   && <Practice />}
     </div>
   );
 }
