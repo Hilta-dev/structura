@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   useLinkedListStore,
   _resetAddresses,
@@ -9,7 +9,19 @@ import { _nextAddressValue } from '../engine/linkedList';
 
 const EMPTY_LIST = { head: null as string | null, nodes: [] as Array<{ id: string; data: number; next: string | null }> };
 
+// in-memory localStorage for the Node test environment
+function createLocalStorage() {
+  const data = new Map<string, string>();
+  return {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => { data.set(key, String(value)); },
+    removeItem: (key: string) => { data.delete(key); },
+    clear: () => { data.clear(); },
+  };
+}
+
 beforeEach(() => {
+  vi.stubGlobal('localStorage', createLocalStorage());
   _resetAddresses();
   useLinkedListStore.setState({
     listState:     EMPTY_LIST,
@@ -29,6 +41,10 @@ beforeEach(() => {
     walkPlaying:   false,
     walkStarted:   false,
   });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('addresses', () => {
