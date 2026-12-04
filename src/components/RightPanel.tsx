@@ -159,25 +159,6 @@ export default function RightPanel({ structure }: Props) {
         <div ref={bottomRef} />
       </div>
 
-      {/* quick-action buttons */}
-      <div
-        style={{
-          borderTop:   '1px solid var(--border)',
-          padding:     '8px 12px 4px',
-          display:     'flex',
-          gap:         6,
-          flexWrap:    'wrap',
-          flexShrink:  0,
-        }}
-      >
-        <button className="btn-ghost" disabled={loading} onClick={() => sendMessage('Explain this step')}>
-          Explain this step
-        </button>
-        <button className="btn-ghost" disabled={loading} onClick={() => sendMessage('Why did this happen?')}>
-          Why did this happen?
-        </button>
-      </div>
-
       {/* chat input */}
       <div
         style={{
