@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { QUESTIONS, questionsForTopic } from './practiceQuestions';
 import type { PracticeQuestion, TopicId } from './practiceQuestions';
+import { scoreCopy, scoreTopic } from './practiceScore';
 
 const SOLVED_KEY = 'structura-practice-solved';
+const MISSED_KEY = 'structura-practice-missed';
 
 const TOPICS: Array<{ id: TopicId; name: string; subtitle: string; playground: string }> = [
   {
@@ -22,11 +24,16 @@ const TOPICS: Array<{ id: TopicId; name: string; subtitle: string; playground: s
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
+const RING_RADIUS = 52;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
 type Status = 'pending' | 'correct' | 'wrong';
 
-function readSolved(): string[] {
+type View = 'question' | 'results';
+
+function readIds(key: string): string[] {
   try {
-    const raw = localStorage.getItem(SOLVED_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -36,91 +43,156 @@ function readSolved(): string[] {
   }
 }
 
-function writeSolved(ids: string[]): void {
+function writeIds(key: string, ids: string[]): void {
   try {
-    localStorage.setItem(SOLVED_KEY, JSON.stringify(ids));
+    localStorage.setItem(key, JSON.stringify(ids));
   } catch {
     /* storage blocked, keep working in memory */
   }
 }
 
-function clearSolved(): void {
+function clearIds(key: string): void {
   try {
-    localStorage.removeItem(SOLVED_KEY);
+    localStorage.removeItem(key);
   } catch {
     /* ignore */
   }
 }
 
+function firstUnsolvedIndex(topic: TopicId, solved: string[]): number {
+  return questionsForTopic(topic).findIndex((q) => !solved.includes(q.id));
+}
+
+function bootState() {
+  const solved = readIds(SOLVED_KEY);
+  const start = firstUnsolvedIndex('linked-list', solved);
+  return {
+    solved,
+    missed: readIds(MISSED_KEY),
+    index: start === -1 ? 0 : start,
+    view: (start === -1 ? 'results' : 'question') as View,
+  };
+}
+
 export default function Practice() {
+  const [boot] = useState(bootState);
   const [topic, setTopic] = useState<TopicId>('linked-list');
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(boot.index);
+  const [view, setView] = useState<View>(boot.view);
   const [picked, setPicked] = useState<number | null>(null);
-  const [solved, setSolved] = useState<string[]>(readSolved);
-  const [attempted, setAttempted] = useState<string[]>([]);
+  const [checkedNow, setCheckedNow] = useState(false);
+  const [solved, setSolved] = useState<string[]>(boot.solved);
+  const [missed, setMissed] = useState<string[]>(boot.missed);
   const [openPanel, setOpenPanel] = useState<'hint' | 'explanation' | null>(null);
 
   useEffect(() => {
-    writeSolved(solved);
+    writeIds(SOLVED_KEY, solved);
   }, [solved]);
+
+  useEffect(() => {
+    writeIds(MISSED_KEY, missed);
+  }, [missed]);
 
   const list = questionsForTopic(topic);
   const question: PracticeQuestion = list[index];
   const status: Status = solved.includes(question.id)
     ? 'correct'
-    : attempted.includes(question.id)
+    : missed.includes(question.id)
       ? 'wrong'
       : 'pending';
   const isSolved = status === 'correct';
   const unlocked = status !== 'pending';
+  const isLast = index === list.length - 1;
 
   const total = QUESTIONS.length;
   const solvedCount = QUESTIONS.filter((q) => solved.includes(q.id)).length;
   const percent = total === 0 ? 0 : Math.round((solvedCount / total) * 100);
   const explored = TOPICS.filter((t) =>
     QUESTIONS.some(
-      (q) => q.topic === t.id && (solved.includes(q.id) || attempted.includes(q.id)),
+      (q) => q.topic === t.id && (solved.includes(q.id) || missed.includes(q.id)),
     ),
   ).length;
 
+  const score = scoreTopic(
+    list.map((q) => q.id),
+    solved,
+    missed,
+  );
+  const copy = scoreCopy(score.solved, score.total);
+  const allSolved = score.total > 0 && score.solved === score.total;
+  const topicPos = TOPICS.findIndex((t) => t.id === topic);
+  const nextTopic = topicPos >= 0 && topicPos < TOPICS.length - 1 ? TOPICS[topicPos + 1] : null;
+
   function statusOf(q: PracticeQuestion): Status {
     if (solved.includes(q.id)) return 'correct';
-    if (attempted.includes(q.id)) return 'wrong';
+    if (missed.includes(q.id)) return 'wrong';
     return 'pending';
   }
 
-  function selectTopic(id: TopicId) {
-    setTopic(id);
-    setIndex(0);
-    setPicked(null);
-    setOpenPanel(null);
-  }
-
-  function selectQuestion(next: number) {
+  function goQuestion(next: number) {
     setIndex(next);
     setPicked(null);
+    setCheckedNow(false);
+    setView('question');
+  }
+
+  function openTopic(id: TopicId) {
+    const start = firstUnsolvedIndex(id, solved);
+    setTopic(id);
+    setOpenPanel(null);
+    if (start === -1) {
+      setIndex(0);
+      setPicked(null);
+      setCheckedNow(false);
+      setView('results');
+      return;
+    }
+    goQuestion(start);
   }
 
   function check() {
     if (picked === null) return;
-    if (!attempted.includes(question.id)) {
-      setAttempted((prev) => [...prev, question.id]);
-    }
-    if (picked === question.correctIndex && !solved.includes(question.id)) {
-      setSolved((prev) => [...prev, question.id]);
+    setCheckedNow(true);
+    if (picked === question.correctIndex) {
+      if (!solved.includes(question.id)) {
+        setSolved((prev) => [...prev, question.id]);
+      }
+    } else if (!missed.includes(question.id)) {
+      setMissed((prev) => [...prev, question.id]);
     }
   }
 
   function next() {
-    setIndex((prev) => (prev + 1) % list.length);
-    setPicked(null);
+    if (isLast) {
+      setPicked(null);
+      setCheckedNow(false);
+      setView('results');
+      return;
+    }
+    goQuestion(index + 1);
+  }
+
+  function retryUnsolved() {
+    const start = firstUnsolvedIndex(topic, solved);
+    goQuestion(start === -1 ? 0 : start);
+  }
+
+  function retakeTopic() {
+    const ids = list.map((q) => q.id);
+    setSolved((prev) => prev.filter((id) => !ids.includes(id)));
+    setMissed((prev) => prev.filter((id) => !ids.includes(id)));
+    setOpenPanel(null);
+    goQuestion(0);
   }
 
   function resetProgress() {
     setSolved([]);
-    setAttempted([]);
-    setPicked(null);
-    clearSolved();
+    setMissed([]);
+    setTopic('linked-list');
+    setOpenPanel(null);
+    clearIds(SOLVED_KEY);
+    clearIds(MISSED_KEY);
+    goQuestion(0);
   }
 
   const topicMeta = TOPICS.find((t) => t.id === topic)!;
@@ -183,6 +255,7 @@ export default function Practice() {
             {TOPICS.map((t) => {
               const qs = questionsForTopic(t.id);
               const done = qs.filter((q) => solved.includes(q.id)).length;
+              const complete = done === qs.length;
               const active = t.id === topic;
               return (
                 <button
@@ -190,11 +263,16 @@ export default function Practice() {
                   type="button"
                   className={`practice-topic${active ? ' is-active' : ''}`}
                   aria-pressed={active}
-                  onClick={() => selectTopic(t.id)}
+                  onClick={() => openTopic(t.id)}
                 >
                   <span className="practice-topic-name">{t.name}</span>
                   <span className="practice-topic-sub">{t.subtitle}</span>
-                  <span className="practice-topic-count">
+                  <span className={`practice-topic-count${complete ? ' is-complete' : ''}`}>
+                    {complete && (
+                      <span className="practice-topic-check" aria-hidden="true">
+                        ✓{' '}
+                      </span>
+                    )}
                     {done}/{qs.length}
                   </span>
                 </button>
@@ -204,64 +282,152 @@ export default function Practice() {
         </aside>
 
         {/* question part */}
-        <section className="panel practice-panel practice-question">
-          <div className="practice-question-head">
-            <div>
-              <span className="practice-label">{topicMeta.name}</span>
-              <span className="practice-chip">{question.difficulty}</span>
+        {view === 'results' ? (
+          <section className="panel practice-panel practice-results">
+            <div
+              className="practice-ring"
+              role="img"
+              aria-label={`Score ${score.solved} of ${score.total}`}
+            >
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle className="practice-ring-track" cx="60" cy="60" r={RING_RADIUS} />
+                <circle
+                  className="practice-ring-fill"
+                  cx="60"
+                  cy="60"
+                  r={RING_RADIUS}
+                  strokeDasharray={RING_LENGTH}
+                  strokeDashoffset={
+                    RING_LENGTH * (1 - score.solved / Math.max(1, score.total))
+                  }
+                />
+              </svg>
+              <span className="practice-ring-score">
+                {score.solved}
+                <span className="practice-ring-of"> / {score.total}</span>
+              </span>
             </div>
-            <span className="practice-qnum" aria-hidden="true">
-              <span className="practice-qnum-value">{String(index + 1).padStart(2, '0')}</span>.
-            </span>
-          </div>
 
-          <div className="practice-question-body" key={question.id}>
-            <p className="practice-question-text">{question.question}</p>
+            <div className="practice-results-copy">
+              <h2 className="practice-results-title">{copy.heading}</h2>
+              <p className="practice-results-message">{copy.message}</p>
+              <p className="practice-firsttry">
+                {score.firstTry} on the first try
+              </p>
+            </div>
 
-            <div className="practice-options" role="group" aria-label="Answer options">
-              {question.options.map((option, i) => {
-                const isPicked = picked === i;
-                const correctPick = isPicked && isSolved;
-                const wrongPick = isPicked && status === 'wrong';
+            <ol className="practice-results-list">
+              {list.map((q, i) => {
+                const done = solved.includes(q.id);
                 return (
-                  <button
-                    key={option}
-                    type="button"
-                    className={`practice-option${isPicked ? ' is-picked' : ''}${
-                      correctPick ? ' is-correct' : ''
-                    }${wrongPick ? ' is-wrong' : ''}`}
-                    aria-pressed={isPicked}
-                    onClick={() => setPicked(i)}
-                  >
-                    <span className="practice-option-letter">{LETTERS[i]}</span>
-                    <span className="practice-option-text">{option}</span>
-                  </button>
+                  <li key={q.id} className="practice-results-item">
+                    <span className="practice-results-q">Q{i + 1}</span>
+                    <span className="practice-results-text">{q.question}</span>
+                    <span
+                      className={`practice-results-status is-${done ? 'done' : 'not'}`}
+                    >
+                      {done ? 'Correct' : 'Not yet'}
+                    </span>
+                  </li>
                 );
               })}
-            </div>
+            </ol>
 
-            <div className="practice-feedback" aria-live="polite">
-              {isSolved && <span className="practice-feedback-ok">Correct. Nice work.</span>}
-              {status === 'wrong' && (
-                <span className="practice-feedback-bad">Not quite, try again</span>
+            <div className="practice-actions">
+              {!allSolved && (
+                <button
+                  type="button"
+                  className="btn-primary practice-btn"
+                  onClick={retryUnsolved}
+                >
+                  Retry unsolved
+                </button>
               )}
+              <button type="button" className="btn-ghost practice-btn" onClick={retakeTopic}>
+                Retake topic
+              </button>
+              {nextTopic ? (
+                <button
+                  type="button"
+                  className="btn-ghost practice-btn"
+                  onClick={() => openTopic(nextTopic.id)}
+                >
+                  Next topic
+                </button>
+              ) : (
+                <a className="btn-ghost practice-btn" href="#/playground">
+                  Explore Playground
+                </a>
+              )}
+              <a className="practice-link practice-results-link" href={topicMeta.playground}>
+                Try it in the Playground
+              </a>
             </div>
-          </div>
+          </section>
+        ) : (
+          <section className="panel practice-panel practice-question">
+            <div className="practice-question-head">
+              <div>
+                <span className="practice-label">{topicMeta.name}</span>
+                <span className="practice-chip">{question.difficulty}</span>
+              </div>
+              <span className="practice-qnum" aria-hidden="true">
+                <span className="practice-qnum-value">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                .
+              </span>
+            </div>
 
-          <div className="practice-actions">
-            <button
-              type="button"
-              className="btn-primary practice-btn"
-              onClick={check}
-              disabled={picked === null || isSolved}
-            >
-              Check answer
-            </button>
-            <button type="button" className="btn-ghost practice-btn" onClick={next}>
-              Next question
-            </button>
-          </div>
-        </section>
+            <div className="practice-question-body" key={question.id}>
+              <p className="practice-question-text">{question.question}</p>
+
+              <div className="practice-options" role="group" aria-label="Answer options">
+                {question.options.map((option, i) => {
+                  const isPicked = picked === i;
+                  const correctPick = isSolved && i === question.correctIndex;
+                  const wrongPick = !isSolved && checkedNow && isPicked;
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      className={`practice-option${isPicked ? ' is-picked' : ''}${
+                        correctPick ? ' is-correct' : ''
+                      }${wrongPick ? ' is-wrong' : ''}`}
+                      aria-pressed={isPicked}
+                      disabled={isSolved}
+                      onClick={() => setPicked(i)}
+                    >
+                      <span className="practice-option-letter">{LETTERS[i]}</span>
+                      <span className="practice-option-text">{option}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="practice-feedback" aria-live="polite">
+                {isSolved && <span className="practice-feedback-ok">Correct. Nice work.</span>}
+                {!isSolved && checkedNow && (
+                  <span className="practice-feedback-bad">Not quite, try again</span>
+                )}
+              </div>
+            </div>
+
+            <div className="practice-actions">
+              <button
+                type="button"
+                className="btn-primary practice-btn"
+                onClick={check}
+                disabled={picked === null || isSolved}
+              >
+                Check answer
+              </button>
+              <button type="button" className="btn-ghost practice-btn" onClick={next}>
+                {isLast ? 'See results' : 'Next question'}
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* side part */}
         <aside className="practice-side">
@@ -275,7 +441,7 @@ export default function Practice() {
                     <button
                       type="button"
                       className={`practice-qitem${i === index ? ' is-active' : ''}`}
-                      onClick={() => selectQuestion(i)}
+                      onClick={() => goQuestion(i)}
                     >
                       <span className="practice-qitem-name">Q{i + 1}</span>
                       <span className={`practice-qitem-status is-${st}`}>
