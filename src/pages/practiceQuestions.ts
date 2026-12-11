@@ -18,15 +18,21 @@ export type MultipleChoiceQuestion = QuestionBase & {
   correctIndex: number;
 };
 
-export type PseudocodeQuestion = QuestionBase & {
-  type: 'pseudocode';
-  question: string;
-  // model answer with line breaks
-  modelAnswer: string;
-  checklist: string[];
+export type FillBlank = {
+  options: string[];
+  correctIndex: number;
 };
 
-export type PracticeQuestion = MultipleChoiceQuestion | PseudocodeQuestion;
+export type FillBlankQuestion = QuestionBase & {
+  type: 'fill-blank';
+  question: string;
+  // code lines, a blank is written as {1}, {2}, {3}
+  lines: string[];
+  // one entry per blank, in the same order as the {n} markers
+  blanks: FillBlank[];
+};
+
+export type PracticeQuestion = MultipleChoiceQuestion | FillBlankQuestion;
 
 export const QUESTIONS: PracticeQuestion[] = [
   {
@@ -115,36 +121,44 @@ export const QUESTIONS: PracticeQuestion[] = [
     id: 'LL7',
     topic: 'linked-list',
     difficulty: 'Medium',
-    type: 'pseudocode',
+    type: 'fill-blank',
     question:
-      'Write pseudocode to insert a new node holding the value x at the beginning of a singly linked list. The list has a head pointer.',
-    modelAnswer: 'newNode ← new Node(x)\nnewNode.next ← head\nhead ← newNode',
-    checklist: [
-      'Creates a new node that holds x',
-      "Sets the new node's next to the current head",
-      'Moves head to the new node, after linking (not before)',
+      'Complete the pseudocode that inserts a new node at the beginning of a singly linked list. Example: the user types 4.',
+    lines: [
+      'DISPLAY "Enter the data you want to insert"',
+      'GET newNode->data',
+      'newNode->{1} = head',
+      '{2} = newNode',
     ],
-    hint: 'Link the new node to the old head before you move head.',
+    blanks: [
+      { options: ['data', 'next', 'head', 'tail'], correctIndex: 1 },
+      { options: ['tail', 'head->next', 'head', 'newNode->data'], correctIndex: 2 },
+    ],
+    hint: 'The new node must point at the old head before head moves.',
     explanation:
-      'If you move head first, you lose the rest of the list. Point newNode.next at the old head, then set head to newNode. It takes the same few steps for any list size, so it is O(1).',
+      "Line 3 points the new node's next at the old head, so the rest of the list stays connected. Only then does line 4 move head to the new node. If you swapped the two lines, you would lose the rest of the list.",
   },
   {
     id: 'LL8',
     topic: 'linked-list',
     difficulty: 'Medium',
-    type: 'pseudocode',
-    question:
-      'Write pseudocode to traverse a singly linked list and print every value. The list has a head pointer.',
-    modelAnswer:
-      'current ← head\nWHILE current ≠ NULL DO\n    PRINT current.data\n    current ← current.next\nEND WHILE',
-    checklist: [
-      'Starts a separate pointer at head (head itself does not move)',
-      'Loops until the pointer is NULL',
-      'Prints the data, then moves to the next node',
+    type: 'fill-blank',
+    question: 'Complete the pseudocode that displays every value in a singly linked list.',
+    lines: [
+      'current = head',
+      'WHILE current {1} NULL',
+      '    DISPLAY current->{2}',
+      '    current = current->{3}',
+      'END WHILE',
     ],
-    hint: 'Use a temporary pointer so head never moves.',
+    blanks: [
+      { options: ['==', '!=', '<', '>'], correctIndex: 1 },
+      { options: ['next', 'data', 'head', 'NULL'], correctIndex: 1 },
+      { options: ['data', 'head', 'next', 'prev'], correctIndex: 2 },
+    ],
+    hint: 'Show the data, then move along with next.',
     explanation:
-      'A traversal uses its own pointer, current, that starts at head. Each time round the loop it prints the value and follows next. It stops when current is NULL, after the last node. It visits n nodes, so it is O(n).',
+      "The loop keeps going while current is not NULL. Inside it, show current's data, then follow next to the next node. When current becomes NULL, the last node has been shown. It visits n nodes, so it is O(n).",
   },
   {
     id: 'ST1',
@@ -238,37 +252,49 @@ export const QUESTIONS: PracticeQuestion[] = [
     id: 'ST7',
     topic: 'stack',
     difficulty: 'Medium',
-    type: 'pseudocode',
+    type: 'fill-blank',
     question:
-      'Write pseudocode for push on an array-based stack. The array is stack, its size is MAX, and top is the index of the top value (top = -1 when the stack is empty).',
-    modelAnswer:
-      'IF top = MAX - 1 THEN\n    OUTPUT "Stack overflow"\nELSE\n    top ← top + 1\n    stack[top] ← value\nEND IF',
-    checklist: [
-      'Checks whether the stack is full first (top = MAX - 1)',
-      'Reports overflow instead of adding when it is full',
-      'Moves top up by one, then stores the value at stack[top]',
+      'Complete the pseudocode for push on an array-based stack. The array is stack, its size is MAX, and top is -1 when the stack is empty.',
+    lines: [
+      'IF top {1} MAX - 1 THEN',
+      '    DISPLAY "Stack overflow"',
+      'ELSE',
+      '    top = top {2} 1',
+      '    stack[{3}] = value',
+      'END IF',
     ],
-    hint: 'Always check before you add.',
+    blanks: [
+      { options: ['!=', '==', '<', '>'], correctIndex: 1 },
+      { options: ['+', '-', '*', '/'], correctIndex: 0 },
+      { options: ['MAX', 'value', 'top', '0'], correctIndex: 2 },
+    ],
+    hint: 'Check for full first, then move top up before you store.',
     explanation:
-      'A fixed-size stack can run out of room. If top is on the last index, the stack is full and pushing is an overflow. Otherwise move top up one place and store the value there.',
+      'A stack of size MAX is full when top is on the last index, MAX - 1. If it is not full, move top up by one, then store the value at stack[top].',
   },
   {
     id: 'ST8',
     topic: 'stack',
     difficulty: 'Medium',
-    type: 'pseudocode',
-    question:
-      'Write pseudocode for pop on the same array-based stack (array stack, size MAX, top = -1 when empty). Return the removed value.',
-    modelAnswer:
-      'IF top = -1 THEN\n    OUTPUT "Stack underflow"\nELSE\n    value ← stack[top]\n    top ← top - 1\n    RETURN value\nEND IF',
-    checklist: [
-      'Checks whether the stack is empty first (top = -1)',
-      'Saves stack[top] before moving top',
-      'Moves top down by one and returns the saved value',
+    type: 'fill-blank',
+    question: 'Complete the pseudocode for pop on the same stack. It returns the removed value.',
+    lines: [
+      'IF top {1} -1 THEN',
+      '    DISPLAY "Stack underflow"',
+      'ELSE',
+      '    value = stack[{2}]',
+      '    top = top {3} 1',
+      '    RETURN value',
+      'END IF',
     ],
-    hint: 'Save the value before you move top.',
+    blanks: [
+      { options: ['==', '!=', '>', '<'], correctIndex: 0 },
+      { options: ['0', 'MAX', 'top', 'value'], correctIndex: 2 },
+      { options: ['+', '-', '*', '/'], correctIndex: 1 },
+    ],
+    hint: 'Save the value before you move top down.',
     explanation:
-      'Popping an empty stack is an underflow. Otherwise, save the top value, move top down one place, and return the saved value. If you move top first, you would return the wrong value.',
+      'An empty stack has top == -1, so popping it is an underflow. Otherwise save stack[top], move top down by one, then return the saved value. If you moved top first, you would return the wrong value.',
   },
   {
     id: 'QU1',
@@ -349,37 +375,50 @@ export const QUESTIONS: PracticeQuestion[] = [
     id: 'QU7',
     topic: 'queue',
     difficulty: 'Medium',
-    type: 'pseudocode',
+    type: 'fill-blank',
     question:
-      'Write pseudocode for enqueue on an array-based queue. The array is queue, its size is MAX, front is the index of the first value and rear is the index of the last value (front = 0 and rear = -1 when the queue is empty).',
-    modelAnswer:
-      'IF rear = MAX - 1 THEN\n    OUTPUT "Queue overflow"\nELSE\n    rear ← rear + 1\n    queue[rear] ← value\nEND IF',
-    checklist: [
-      'Checks whether the queue is full first (rear = MAX - 1)',
-      'Reports overflow instead of adding when it is full',
-      'Moves rear up by one, then stores the value at queue[rear]',
+      'Complete the pseudocode for enqueue on an array-based queue. The array is queue, its size is MAX, front is the index of the first value and rear is the index of the last value. At the start front = 0 and rear = -1.',
+    lines: [
+      'IF rear == {1} THEN',
+      '    DISPLAY "Queue overflow"',
+      'ELSE',
+      '    rear = rear {2} 1',
+      '    queue[{3}] = value',
+      'END IF',
+    ],
+    blanks: [
+      { options: ['MAX', 'MAX - 1', 'front', '0'], correctIndex: 1 },
+      { options: ['+', '-', '*', '/'], correctIndex: 0 },
+      { options: ['front', 'MAX', '0', 'rear'], correctIndex: 3 },
     ],
     hint: 'New values join at the rear.',
     explanation:
-      'Values are added at the rear. If rear is on the last index, there is no room left, so it is an overflow. Otherwise move rear up one place and store the value there.',
+      'The queue is full when rear is on the last index, MAX - 1. Otherwise move rear forward by one and store the new value at queue[rear].',
   },
   {
     id: 'QU8',
     topic: 'queue',
     difficulty: 'Medium',
-    type: 'pseudocode',
+    type: 'fill-blank',
     question:
-      'Write pseudocode for dequeue on the same array-based queue (array queue, size MAX, front = 0 and rear = -1 when empty, so the queue is empty when rear < front). Return the removed value.',
-    modelAnswer:
-      'IF rear < front THEN\n    OUTPUT "Queue underflow"\nELSE\n    value ← queue[front]\n    front ← front + 1\n    RETURN value\nEND IF',
-    checklist: [
-      'Checks whether the queue is empty first (rear < front)',
-      'Saves queue[front] before moving front',
-      'Moves front forward by one (not back) and returns the saved value',
+      'Complete the pseudocode for dequeue on the same queue. The queue is empty when rear is behind front. It returns the removed value.',
+    lines: [
+      'IF rear {1} front THEN',
+      '    DISPLAY "Queue underflow"',
+      'ELSE',
+      '    value = queue[{2}]',
+      '    front = front {3} 1',
+      '    RETURN value',
+      'END IF',
+    ],
+    blanks: [
+      { options: ['<', '>', '==', '!='], correctIndex: 0 },
+      { options: ['rear', 'front', '0', 'MAX'], correctIndex: 1 },
+      { options: ['-', '+', '*', '/'], correctIndex: 1 },
     ],
     hint: 'A dequeue takes from the front, then front moves forward.',
     explanation:
-      'Values leave from the front. If rear is behind front, the queue is empty and dequeuing is an underflow. Otherwise save the front value, move front forward one place, and return the saved value.',
+      'Values leave from the front. If rear is behind front, the queue is empty, so dequeuing is an underflow. Otherwise save queue[front], move front forward by one, and return the saved value.',
   },
 ];
 

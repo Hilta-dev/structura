@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { scoreCopy, scoreTopic } from './practiceScore';
+import { markFillBlank, scoreCopy, scoreTopic } from './practiceScore';
 import { questionsForTopic } from './practiceQuestions';
+import type { FillBlankQuestion } from './practiceQuestions';
+
+const FILL = questionsForTopic('linked-list').find((q) => q.id === 'LL7') as FillBlankQuestion;
 
 const IDS = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'];
 
@@ -48,6 +51,34 @@ describe('scoreTopic', () => {
 
   it('handles an empty topic', () => {
     expect(scoreTopic([], [], [])).toEqual({ solved: 0, firstTry: 0, total: 0 });
+  });
+});
+
+describe('markFillBlank', () => {
+  const right = FILL.blanks.map((blank) => blank.correctIndex);
+
+  it('marks every blank correct when all choices are right', () => {
+    expect(markFillBlank(FILL, right)).toEqual({
+      correct: [true, true],
+      allCorrect: true,
+    });
+  });
+
+  it('marks one wrong choice and leaves the others right', () => {
+    const chosen = FILL.blanks.map((blank, i) =>
+      i === 0 ? (blank.correctIndex + 1) % blank.options.length : blank.correctIndex,
+    );
+    expect(markFillBlank(FILL, chosen)).toEqual({
+      correct: [false, true],
+      allCorrect: false,
+    });
+  });
+
+  it('treats an unchosen blank as wrong', () => {
+    expect(markFillBlank(FILL, [right[0], null])).toEqual({
+      correct: [true, false],
+      allCorrect: false,
+    });
   });
 });
 
