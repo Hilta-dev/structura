@@ -1,3 +1,8 @@
+import { questionsForTopic } from './practiceQuestions';
+import type { FillBlankQuestion } from './practiceQuestions';
+
+const QUESTIONS_PER_TOPIC = questionsForTopic('linked-list').length;
+
 export type TopicScore = {
   solved: number;
   firstTry: number;
@@ -17,8 +22,22 @@ export function scoreTopic(ids: string[], solved: string[], missed: string[]): T
   return { solved: solvedCount, firstTry, total: ids.length };
 }
 
+export type FillBlankMark = {
+  correct: boolean[];
+  allCorrect: boolean;
+};
+
+// marks each blank, null means the blank was not chosen
+export function markFillBlank(
+  question: FillBlankQuestion,
+  chosen: Array<number | null>,
+): FillBlankMark {
+  const correct = question.blanks.map((blank, i) => chosen[i] === blank.correctIndex);
+  return { correct, allCorrect: correct.length > 0 && correct.every(Boolean) };
+}
+
 // heading and message for a score
-export function scoreCopy(score: number, total = 6): ScoreCopy {
+export function scoreCopy(score: number, total = QUESTIONS_PER_TOPIC): ScoreCopy {
   if (score >= total) {
     return { heading: 'Perfect.', message: 'You have mastered this topic.' };
   }

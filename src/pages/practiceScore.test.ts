@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { scoreCopy, scoreTopic } from './practiceScore';
+import { markFillBlank, scoreCopy, scoreTopic } from './practiceScore';
+import { questionsForTopic } from './practiceQuestions';
+import type { FillBlankQuestion } from './practiceQuestions';
+
+const FILL = questionsForTopic('linked-list').find((q) => q.id === 'LL7') as FillBlankQuestion;
 
 const IDS = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'];
 
@@ -12,6 +16,11 @@ const COPY = [
     heading: 'Every expert started here.',
     message: 'Explore the Playground, then try again.',
   },
+  {
+    heading: 'Every expert started here.',
+    message: 'Explore the Playground, then try again.',
+  },
+  { heading: 'Good start.', message: 'Try the Playground, then retry.' },
   { heading: 'Good start.', message: 'Try the Playground, then retry.' },
   { heading: 'Good start.', message: 'Try the Playground, then retry.' },
   { heading: 'Great work.', message: 'Review the ones you missed.' },
@@ -45,10 +54,39 @@ describe('scoreTopic', () => {
   });
 });
 
+describe('markFillBlank', () => {
+  const right = FILL.blanks.map((blank) => blank.correctIndex);
+
+  it('marks every blank correct when all choices are right', () => {
+    expect(markFillBlank(FILL, right)).toEqual({
+      correct: [true, true],
+      allCorrect: true,
+    });
+  });
+
+  it('marks one wrong choice and leaves the others right', () => {
+    const chosen = FILL.blanks.map((blank, i) =>
+      i === 0 ? (blank.correctIndex + 1) % blank.options.length : blank.correctIndex,
+    );
+    expect(markFillBlank(FILL, chosen)).toEqual({
+      correct: [false, true],
+      allCorrect: false,
+    });
+  });
+
+  it('treats an unchosen blank as wrong', () => {
+    expect(markFillBlank(FILL, [right[0], null])).toEqual({
+      correct: [true, false],
+      allCorrect: false,
+    });
+  });
+});
+
 describe('scoreCopy', () => {
-  it('returns the heading and message for every score from 0 to 6', () => {
-    expect(COPY).toHaveLength(7);
-    for (let score = 0; score <= 6; score += 1) {
+  it('returns the heading and message for every score in a topic', () => {
+    const total = questionsForTopic('linked-list').length;
+    expect(COPY).toHaveLength(total + 1);
+    for (let score = 0; score <= total; score += 1) {
       expect(scoreCopy(score)).toEqual(COPY[score]);
     }
   });

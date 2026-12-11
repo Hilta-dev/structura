@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { QUESTIONS, questionsForTopic } from './practiceQuestions';
 import type { PracticeQuestion, TopicId } from './practiceQuestions';
-import { scoreCopy, scoreTopic } from './practiceScore';
+import { markFillBlank, scoreCopy, scoreTopic } from './practiceScore';
 
 const SOLVED_KEY = 'structura-practice-solved';
 const MISSED_KEY = 'structura-practice-missed';
@@ -84,6 +84,8 @@ export default function Practice() {
   const [solved, setSolved] = useState<string[]>(boot.solved);
   const [missed, setMissed] = useState<string[]>(boot.missed);
   const [openPanel, setOpenPanel] = useState<'hint' | 'explanation' | null>(null);
+  const [choices, setChoices] = useState<Record<string, Array<number | null>>>({});
+  const [checkedIds, setCheckedIds] = useState<string[]>([]);
 
   useEffect(() => {
     writeIds(SOLVED_KEY, solved);
@@ -101,7 +103,11 @@ export default function Practice() {
       ? 'wrong'
       : 'pending';
   const isSolved = status === 'correct';
-  const unlocked = status !== 'pending';
+  const chosen = question.type === 'fill-blank' ? (choices[question.id] ?? []) : [];
+  const allChosen =
+    question.type === 'fill-blank' && question.blanks.every((_, i) => chosen[i] != null);
+  const fillChecked = checkedIds.includes(question.id);
+  const unlocked = question.type === 'fill-blank' ? isSolved || fillChecked : status !== 'pending';
   const isLast = index === list.length - 1;
 
   const total = QUESTIONS.length;
@@ -151,15 +157,41 @@ export default function Practice() {
   }
 
   function check() {
-    if (picked === null) return;
-    setCheckedNow(true);
-    if (picked === question.correctIndex) {
+    if (question.type === 'multiple-choice') {
+      if (picked === null) return;
+      setCheckedNow(true);
+      if (picked === question.correctIndex) {
+        if (!solved.includes(question.id)) {
+          setSolved((prev) => [...prev, question.id]);
+        }
+      } else if (!missed.includes(question.id)) {
+        setMissed((prev) => [...prev, question.id]);
+      }
+      return;
+    }
+
+    const pickedBlanks = question.blanks.map((_, i) => chosen[i] ?? null);
+    if (pickedBlanks.some((choice) => choice === null)) return;
+    if (!checkedIds.includes(question.id)) {
+      setCheckedIds((prev) => [...prev, question.id]);
+    }
+    const marks = markFillBlank(question, pickedBlanks);
+    if (marks.allCorrect) {
       if (!solved.includes(question.id)) {
         setSolved((prev) => [...prev, question.id]);
       }
     } else if (!missed.includes(question.id)) {
       setMissed((prev) => [...prev, question.id]);
     }
+  }
+
+  function setChoice(blankIndex: number, value: number) {
+    if (question.type !== 'fill-blank') return;
+    setChoices((prev) => {
+      const next = [...(prev[question.id] ?? [])];
+      next[blankIndex] = value;
+      return { ...prev, [question.id]: next };
+    });
   }
 
   function next() {
@@ -370,6 +402,9 @@ export default function Practice() {
               <div>
                 <span className="practice-label">{topicMeta.name}</span>
                 <span className="practice-chip">{question.difficulty}</span>
+                {question.type === 'fill-blank' && (
+                  <span className="practice-chip">Fill in the blanks</span>
+                )}
               </div>
               <span className="practice-qnum" aria-hidden="true">
                 <span className="practice-qnum-value">
@@ -382,35 +417,94 @@ export default function Practice() {
             <div className="practice-question-body" key={question.id}>
               <p className="practice-question-text">{question.question}</p>
 
-              <div className="practice-options" role="group" aria-label="Answer options">
-                {question.options.map((option, i) => {
-                  const isPicked = picked === i;
-                  const correctPick = isSolved && i === question.correctIndex;
-                  const wrongPick = !isSolved && checkedNow && isPicked;
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      className={`practice-option${isPicked ? ' is-picked' : ''}${
-                        correctPick ? ' is-correct' : ''
-                      }${wrongPick ? ' is-wrong' : ''}`}
-                      aria-pressed={isPicked}
-                      disabled={isSolved}
-                      onClick={() => setPicked(i)}
-                    >
-                      <span className="practice-option-letter">{LETTERS[i]}</span>
-                      <span className="practice-option-text">{option}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              {question.type === 'multiple-choice' ? (
+                <>
+                  <div className="practice-options" role="group" aria-label="Answer options">
+                    {question.options.map((option, i) => {
+                      const isPicked = picked === i;
+                      const correctPick = isSolved && i === question.correctIndex;
+                      const wrongPick = !isSolved && checkedNow && isPicked;
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          className={`practice-option${isPicked ? ' is-picked' : ''}${
+                            correctPick ? ' is-correct' : ''
+                          }${wrongPick ? ' is-wrong' : ''}`}
+                          aria-pressed={isPicked}
+                          disabled={isSolved}
+                          onClick={() => setPicked(i)}
+                        >
+                          <span className="practice-option-letter">{LETTERS[i]}</span>
+                          <span className="practice-option-text">{option}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-              <div className="practice-feedback" aria-live="polite">
-                {isSolved && <span className="practice-feedback-ok">Correct. Nice work.</span>}
-                {!isSolved && checkedNow && (
-                  <span className="practice-feedback-bad">Not quite, try again</span>
-                )}
-              </div>
+                  <div className="practice-feedback" aria-live="polite">
+                    {isSolved && (
+                      <span className="practice-feedback-ok">Correct. Nice work.</span>
+                    )}
+                    {!isSolved && checkedNow && (
+                      <span className="practice-feedback-bad">Not quite, try again</span>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="practice-fill">
+                  <div className="practice-code">
+                    {question.lines.map((line, lineIndex) => (
+                      <div className="practice-code-line" key={`${question.id}-${lineIndex}`}>
+                        <span className="practice-code-num" aria-hidden="true">
+                          {lineIndex + 1}
+                        </span>
+                        <span className="practice-code-text">
+                          {line.split(/(\{\d+\})/).map((part, partIndex) => {
+                            const marker = /^\{(\d+)\}$/.exec(part);
+                            if (!marker) return <span key={partIndex}>{part}</span>;
+                            const blankIndex = Number(marker[1]) - 1;
+                            const blank = question.blanks[blankIndex];
+                            const selected = isSolved ? blank.correctIndex : chosen[blankIndex];
+                            const marked = fillChecked && !isSolved && selected != null;
+                            const state = !marked
+                              ? ''
+                              : selected === blank.correctIndex
+                                ? ' is-correct'
+                                : ' is-wrong';
+                            return (
+                              <select
+                                key={partIndex}
+                                className={`practice-blank${state}`}
+                                aria-label={`Blank ${blankIndex + 1}, line ${lineIndex + 1}`}
+                                value={selected == null ? '' : String(selected)}
+                                disabled={isSolved}
+                                onChange={(event) => setChoice(blankIndex, Number(event.target.value))}
+                              >
+                                <option value="">choose</option>
+                                {blank.options.map((option, optionIndex) => (
+                                  <option key={option} value={optionIndex}>
+                                    {option}
+                                  </option>
+                                ))}
+                              </select>
+                            );
+                          })}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="practice-feedback" aria-live="polite">
+                    {isSolved && (
+                      <span className="practice-feedback-ok">Correct. Nice work.</span>
+                    )}
+                    {!isSolved && fillChecked && (
+                      <span className="practice-feedback-bad">Not quite, try again</span>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="practice-actions">
@@ -418,7 +512,9 @@ export default function Practice() {
                 type="button"
                 className="btn-primary practice-btn"
                 onClick={check}
-                disabled={picked === null || isSolved}
+                disabled={
+                  isSolved || (question.type === 'multiple-choice' ? picked === null : !allChosen)
+                }
               >
                 Check answer
               </button>
