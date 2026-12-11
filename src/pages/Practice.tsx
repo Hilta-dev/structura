@@ -84,6 +84,8 @@ export default function Practice() {
   const [solved, setSolved] = useState<string[]>(boot.solved);
   const [missed, setMissed] = useState<string[]>(boot.missed);
   const [openPanel, setOpenPanel] = useState<'hint' | 'explanation' | null>(null);
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [revealedIds, setRevealedIds] = useState<string[]>([]);
 
   useEffect(() => {
     writeIds(SOLVED_KEY, solved);
@@ -101,7 +103,9 @@ export default function Practice() {
       ? 'wrong'
       : 'pending';
   const isSolved = status === 'correct';
-  const unlocked = status !== 'pending';
+  const pseudoRevealed =
+    question.type === 'pseudocode' && (isSolved || revealedIds.includes(question.id));
+  const unlocked = question.type === 'pseudocode' ? pseudoRevealed : status !== 'pending';
   const isLast = index === list.length - 1;
 
   const total = QUESTIONS.length;
@@ -151,7 +155,7 @@ export default function Practice() {
   }
 
   function check() {
-    if (picked === null) return;
+    if (question.type !== 'multiple-choice' || picked === null) return;
     setCheckedNow(true);
     if (picked === question.correctIndex) {
       if (!solved.includes(question.id)) {
@@ -160,6 +164,25 @@ export default function Practice() {
     } else if (!missed.includes(question.id)) {
       setMissed((prev) => [...prev, question.id]);
     }
+  }
+
+  function revealModel() {
+    if (question.type !== 'pseudocode') return;
+    if (!(draft[question.id] ?? '').trim()) return;
+    setRevealedIds((prev) => (prev.includes(question.id) ? prev : [...prev, question.id]));
+  }
+
+  function gotIt() {
+    if (!solved.includes(question.id)) {
+      setSolved((prev) => [...prev, question.id]);
+    }
+  }
+
+  function notYet() {
+    if (!missed.includes(question.id)) {
+      setMissed((prev) => [...prev, question.id]);
+    }
+    setRevealedIds((prev) => prev.filter((id) => id !== question.id));
   }
 
   function next() {
@@ -370,6 +393,9 @@ export default function Practice() {
               <div>
                 <span className="practice-label">{topicMeta.name}</span>
                 <span className="practice-chip">{question.difficulty}</span>
+                {question.type === 'pseudocode' && (
+                  <span className="practice-chip">Pseudocode</span>
+                )}
               </div>
               <span className="practice-qnum" aria-hidden="true">
                 <span className="practice-qnum-value">
@@ -382,46 +408,113 @@ export default function Practice() {
             <div className="practice-question-body" key={question.id}>
               <p className="practice-question-text">{question.question}</p>
 
-              <div className="practice-options" role="group" aria-label="Answer options">
-                {question.options.map((option, i) => {
-                  const isPicked = picked === i;
-                  const correctPick = isSolved && i === question.correctIndex;
-                  const wrongPick = !isSolved && checkedNow && isPicked;
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      className={`practice-option${isPicked ? ' is-picked' : ''}${
-                        correctPick ? ' is-correct' : ''
-                      }${wrongPick ? ' is-wrong' : ''}`}
-                      aria-pressed={isPicked}
-                      disabled={isSolved}
-                      onClick={() => setPicked(i)}
-                    >
-                      <span className="practice-option-letter">{LETTERS[i]}</span>
-                      <span className="practice-option-text">{option}</span>
-                    </button>
-                  );
-                })}
-              </div>
+              {question.type === 'multiple-choice' ? (
+                <>
+                  <div className="practice-options" role="group" aria-label="Answer options">
+                    {question.options.map((option, i) => {
+                      const isPicked = picked === i;
+                      const correctPick = isSolved && i === question.correctIndex;
+                      const wrongPick = !isSolved && checkedNow && isPicked;
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          className={`practice-option${isPicked ? ' is-picked' : ''}${
+                            correctPick ? ' is-correct' : ''
+                          }${wrongPick ? ' is-wrong' : ''}`}
+                          aria-pressed={isPicked}
+                          disabled={isSolved}
+                          onClick={() => setPicked(i)}
+                        >
+                          <span className="practice-option-letter">{LETTERS[i]}</span>
+                          <span className="practice-option-text">{option}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-              <div className="practice-feedback" aria-live="polite">
-                {isSolved && <span className="practice-feedback-ok">Correct. Nice work.</span>}
-                {!isSolved && checkedNow && (
-                  <span className="practice-feedback-bad">Not quite, try again</span>
-                )}
-              </div>
+                  <div className="practice-feedback" aria-live="polite">
+                    {isSolved && (
+                      <span className="practice-feedback-ok">Correct. Nice work.</span>
+                    )}
+                    {!isSolved && checkedNow && (
+                      <span className="practice-feedback-bad">Not quite, try again</span>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="practice-pseudo">
+                  {pseudoRevealed && (
+                    <>
+                      <pre className="practice-model">{question.modelAnswer}</pre>
+                      <p className="practice-checklist-title">
+                        Check your answer for these ideas (wording may differ)
+                      </p>
+                      <ul className="practice-checklist">
+                        {question.checklist.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                      {isSolved ? (
+                        <span className="practice-feedback-ok">Correct. Nice work.</span>
+                      ) : (
+                        <div className="practice-pseudo-actions">
+                          <button
+                            type="button"
+                            className="btn-primary practice-btn"
+                            onClick={gotIt}
+                          >
+                            I got it
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-ghost practice-btn"
+                            onClick={notYet}
+                          >
+                            Not yet
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {!pseudoRevealed && (
+                    <>
+                      <textarea
+                        className="practice-textarea"
+                        rows={8}
+                        spellCheck={false}
+                        placeholder="Write your pseudocode here..."
+                        aria-label="Your pseudocode"
+                        value={draft[question.id] ?? ''}
+                        onChange={(event) =>
+                          setDraft((prev) => ({ ...prev, [question.id]: event.target.value }))
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="btn-primary practice-btn practice-reveal"
+                        onClick={revealModel}
+                        disabled={!(draft[question.id] ?? '').trim()}
+                      >
+                        Reveal model answer
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="practice-actions">
-              <button
-                type="button"
-                className="btn-primary practice-btn"
-                onClick={check}
-                disabled={picked === null || isSolved}
-              >
-                Check answer
-              </button>
+              {question.type === 'multiple-choice' && (
+                <button
+                  type="button"
+                  className="btn-primary practice-btn"
+                  onClick={check}
+                  disabled={picked === null || isSolved}
+                >
+                  Check answer
+                </button>
+              )}
               <button type="button" className="btn-ghost practice-btn" onClick={next}>
                 {isLast ? 'See results' : 'Next question'}
               </button>

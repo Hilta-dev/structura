@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scoreCopy, scoreTopic } from './practiceScore';
+import { questionsForTopic } from './practiceQuestions';
 
 const IDS = ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'];
 
@@ -12,6 +13,11 @@ const COPY = [
     heading: 'Every expert started here.',
     message: 'Explore the Playground, then try again.',
   },
+  {
+    heading: 'Every expert started here.',
+    message: 'Explore the Playground, then try again.',
+  },
+  { heading: 'Good start.', message: 'Try the Playground, then retry.' },
   { heading: 'Good start.', message: 'Try the Playground, then retry.' },
   { heading: 'Good start.', message: 'Try the Playground, then retry.' },
   { heading: 'Great work.', message: 'Review the ones you missed.' },
@@ -46,9 +52,10 @@ describe('scoreTopic', () => {
 });
 
 describe('scoreCopy', () => {
-  it('returns the heading and message for every score from 0 to 6', () => {
-    expect(COPY).toHaveLength(7);
-    for (let score = 0; score <= 6; score += 1) {
+  it('returns the heading and message for every score in a topic', () => {
+    const total = questionsForTopic('linked-list').length;
+    expect(COPY).toHaveLength(total + 1);
+    for (let score = 0; score <= total; score += 1) {
       expect(scoreCopy(score)).toEqual(COPY[score]);
     }
   });

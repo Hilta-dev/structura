@@ -1,3 +1,7 @@
+import { questionsForTopic } from './practiceQuestions';
+
+const QUESTIONS_PER_TOPIC = questionsForTopic('linked-list').length;
+
 export type TopicScore = {
   solved: number;
   firstTry: number;
@@ -18,7 +22,7 @@ export function scoreTopic(ids: string[], solved: string[], missed: string[]): T
 }
 
 // heading and message for a score
-export function scoreCopy(score: number, total = 6): ScoreCopy {
+export function scoreCopy(score: number, total = QUESTIONS_PER_TOPIC): ScoreCopy {
   if (score >= total) {
     return { heading: 'Perfect.', message: 'You have mastered this topic.' };
   }
