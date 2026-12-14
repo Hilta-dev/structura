@@ -229,10 +229,10 @@ export default function App() {
 
   function selectStructure(id: Structure) {
     if (id === structureRef.current) return;
+    // save the current tab's walkthrough and restore the target tab's
+    usePlaygroundStore.getState().switchTab(structureRef.current, id);
     structureRef.current = id;
     setStructure(id);
-    // reset the shared playground store when switching tabs
-    usePlaygroundStore.getState().loadSteps([], []);
   }
 
   useEffect(() => {

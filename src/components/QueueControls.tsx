@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { enqueue, dequeue, peek, isEmpty } from '../engine/queue';
-import type { QueueItem } from '../engine/queue';
 import type { QueueView } from '../engine/types';
 import { usePlaygroundStore } from '../store/usePlaygroundStore';
 import {
@@ -46,9 +45,11 @@ const ghostBtn: React.CSSProperties = {
 };
 
 export default function QueueControls() {
-  const [items, setItems]           = useState<QueueItem[]>([]);
-  const [front, setFront]           = useState(0);
-  const [rear,  setRear]            = useState(-1);
+  // queue contents live in the shared store so they survive tab switches
+  const items    = usePlaygroundStore((s) => s.queueItems);
+  const front    = usePlaygroundStore((s) => s.queueFront);
+  const rear     = usePlaygroundStore((s) => s.queueRear);
+  const setQueue = usePlaygroundStore((s) => s.setQueue);
   const [inputValue, setInputValue] = useState('');
 
   const capacity    = usePlaygroundStore((s) => s.capacity);
@@ -62,9 +63,7 @@ export default function QueueControls() {
     const last = steps[steps.length - 1];
     if (!last.error) {
       const v = last.view as QueueView;
-      setItems(v.items);
-      setFront(v.front);
-      setRear(v.rear);
+      setQueue(v.items, v.front, v.rear);
     }
   }
 
@@ -88,12 +87,12 @@ export default function QueueControls() {
     }
     loadSteps(allSteps, enqueuePseudocode);
     play();
-    const finalLast = allSteps[allSteps.length - 1];
-    if (!finalLast.error) {
-      const v = finalLast.view as QueueView;
-      setItems(v.items);
-      setFront(v.front);
-      setRear(v.rear);
+    // keep the values enqueued before a "full" error
+    const okSteps = allSteps.filter((s) => !s.error);
+    const lastOk = okSteps[okSteps.length - 1];
+    if (lastOk) {
+      const v = lastOk.view as QueueView;
+      setQueue(v.items, v.front, v.rear);
     }
     setInputValue('');
   }
@@ -103,16 +102,12 @@ export default function QueueControls() {
   function handleIsEmpty() { commitOp(isEmpty(items, front, rear, capacity), isEmptyPseudocode); }
 
   function handleClear() {
-    setItems([]);
-    setFront(0);
-    setRear(-1);
+    setQueue([], 0, -1);
     loadSteps([], []);
   }
 
   function handleSizeChange(newCap: number) {
-    setItems([]);
-    setFront(0);
-    setRear(-1);
+    setQueue([], 0, -1);
     setCapacity(newCap);
     loadSteps([], []);
   }

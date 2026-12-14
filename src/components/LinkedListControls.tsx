@@ -132,15 +132,25 @@ export default function LinkedListControls() {
     return n;
   }
 
+  /** Show a one-step error walkthrough; the list and addresses stay unchanged. */
+  function showError(message: string, pseudocode: readonly string[], label: string) {
+    const errStep: LLStep = {
+      id: 0, codeLine: 5,
+      explanation: message, error: message,
+      highlights: [], counters: { visited: 0, changes: 0 },
+      tempPath: [],
+      ptrs: { temp: null, prevNode: null, newNode: null, nextNode: null, i: null, position: null },
+      view: { kind: 'linkedList', head: committedList.head, nodes: committedList.nodes, capacity },
+    };
+    store.startWalkthrough([errStep], pseudocode, label);
+  }
+
   function runInsertHead() {
     const vals = parseValues(valInput);
     if (vals.length === 0) return;
     // Guard capacity before reserving addresses — failed ops must not consume addresses.
     if (listLen(getBase()) + vals.length > capacity) {
-      store.startWalkthrough(
-        insertAtBeginning(getBase(), capacity, vals[0]),
-        insertAtBeginningPseudocode, 'Insert at head',
-      );
+      showError('Not enough space in the list!', insertAtBeginningPseudocode, 'Insert at head');
       return;
     }
     // Pre-reserve addresses in typed order (first value → lowest address).
@@ -160,10 +170,7 @@ export default function LinkedListControls() {
     const vals = parseValues(valInput);
     if (vals.length === 0) return;
     if (listLen(getBase()) + vals.length > capacity) {
-      store.startWalkthrough(
-        insertAtEnd(getBase(), capacity, vals[0]),
-        insertAtEndPseudocode, 'Insert at tail',
-      );
+      showError('Not enough space in the list!', insertAtEndPseudocode, 'Insert at tail');
       return;
     }
     // Pre-reserve addresses in typed order; process in that same order.
@@ -189,6 +196,15 @@ export default function LinkedListControls() {
         view: { kind: 'linkedList', head: committedList.head, nodes: committedList.nodes, capacity },
       };
       store.startWalkthrough([errStep], insertAtPositionPseudocode, 'Insert at position');
+      return;
+    }
+    // Check position and capacity before reserving any addresses.
+    if (pos > listLen(getBase())) {
+      showError('Invalid position!', insertAtPositionPseudocode, 'Insert at position');
+      return;
+    }
+    if (listLen(getBase()) + vals.length > capacity) {
+      showError('Not enough space in the list!', insertAtPositionPseudocode, 'Insert at position');
       return;
     }
     // Pre-reserve addresses in typed order; each value slots in after the previous.
@@ -283,7 +299,7 @@ export default function LinkedListControls() {
 
         <button className="btn-primary" onClick={runInsertHead}>Head</button>
         <button className="btn-primary" onClick={runInsertTail}>Tail</button>
-        <button className="btn-primary" onClick={runInsertAtPos}>At position</button>
+        <button className="btn-primary" onClick={runInsertAtPos}>After position</button>
       </div>
 
       {/* Row 2: Delete operations + Traverse + Clear */}

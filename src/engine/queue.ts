@@ -70,7 +70,8 @@ export function enqueue(
     step(id++, 2, `Check: rear (${rear}) == size - 1 (${capacity - 1})?`, ['rear'], { visited: 1, changes: 0 }, items, front, rear, capacity),
   );
 
-  if (items.length >= capacity) {
+  // queue is full when rear has reached the last slot
+  if (rear >= capacity - 1) {
     // line 3 – display "Queue is full!"
     steps.push(
       step(id++, 3, 'Queue is full!', ['rear'], { visited: 1, changes: 0 }, items, front, rear, capacity, 'queue overflow'),

@@ -384,8 +384,10 @@ export default function QueueScene() {
   //peek: highlights set, no structural change, no error
   const isPeekStep    = !isEnqueueStep && !isDequeueStep && (step?.highlights.length ?? 0) > 0 && !step?.error;
 
+  //queue is full when rear has reached the last slot
+  const isFull = rear >= capacity - 1;
   //line 2 full-check flash (content: IF(rear == size - 1))
-  const isFullCheckLine = isEnqueueStep === false && codeLine === 2 && step?.view.kind === 'queue';
+  const isFullCheckLine = codeLine === 2 && step?.highlights.join() === 'rear';
   //line 5 rear++ (the REAR chip springs to new position via RearLabel's spring)
   //line 6 insert: render DropBlock instead of static
   const isInsertLine    = codeLine === 6 && isEnqueueStep;
@@ -409,9 +411,6 @@ export default function QueueScene() {
 
   //x position for the REAR chip (springs to new position automatically)
   const rearChipX = rear >= 0 ? slotX(rear, capacity) : slotX(0, capacity) - SLOT_W - GAP;
-
-  //determine if queue is full for the full-check flash colour
-  const isFull = view ? view.items.length >= capacity : false;
 
   return (
     <>

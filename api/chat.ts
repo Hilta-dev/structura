@@ -163,18 +163,46 @@ export async function handleChat(
   }
 }
 
+// rate limit: 20 requests per IP per minute (in-memory)
+
+const RATE_LIMIT     = 20;
+const RATE_WINDOW_MS = 60_000;
+const hits = new Map<string, { count: number; windowStart: number }>();
+
+function isRateLimited(ip: string): boolean {
+  const now = Date.now();
+  const entry = hits.get(ip);
+
+  // first request, or the previous window has expired
+  if (!entry || now - entry.windowStart >= RATE_WINDOW_MS) {
+    hits.set(ip, { count: 1, windowStart: now });
+    return false;
+  }
+
+  entry.count += 1;
+  return entry.count > RATE_LIMIT;
+}
+
+function clientIp(req: IncomingMessage): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  const raw = Array.isArray(forwarded) ? forwarded[0] : forwarded ?? '';
+  return raw.split(',')[0].trim() || 'unknown';
+}
+
 // Vercel serverless export
 
 export default async function handler(
   req: IncomingMessage,
   res: ServerResponse,
 ): Promise<void> {
-  res.setHeader('Access-Control-Allow-Origin',  '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
   if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
   if (req.method !== 'POST')   { res.writeHead(405); res.end('Method Not Allowed'); return; }
+
+  if (isRateLimited(clientIp(req))) {
+    res.writeHead(429, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Too many messages. Please wait a minute.' }));
+    return;
+  }
 
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk as Buffer);
