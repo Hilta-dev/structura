@@ -133,7 +133,6 @@ export function insertAtBeginning(
 
   // line 3 – newNode -> next = head
   const linkedObj: LinkedListNode = { ...newNodeObj, next: state.head };
-  const linkedNodes = state.nodes.map((n) => n.id === newNodeId ? linkedObj : n);
   // new node isn't in state.nodes yet — replace in allocState
   const afterLink = allocState.nodes.map((n) => n.id === newNodeId ? linkedObj : n);
   const linkedState: LLState = { head: state.head, nodes: afterLink };
@@ -146,7 +145,6 @@ export function insertAtBeginning(
   steps.push(mkStep(id++, 4, `head = newNode. head is now ${newNodeId} (data=${data}).`, [newNodeId], { visited: 0, changes: 2 }, [], ptrs4, finalState, capacity));
 
   return steps;
-  void linkedNodes; // suppress unused warning
 }
 
 // insertAtEnd
@@ -668,7 +666,7 @@ export function traverse(state: LLState, capacity: number): LLStep[] {
 }
 
 // find
-// (not in the DSA521S notes; kept from previous version for the AI tutor)
+// searches the list for a value
 export function find(state: LLState, capacity: number, x: number): LLStep[] {
   const steps: LLStep[] = [];
   let id = 0;

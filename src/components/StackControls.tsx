@@ -41,7 +41,9 @@ const ghostBtn: React.CSSProperties = {
 };
 
 export default function StackControls() {
-  const [items, setItems]           = useState<StackItem[]>([]);
+  // stack contents live in the shared store so they survive tab switches
+  const items       = usePlaygroundStore((s) => s.stackItems);
+  const setItems    = usePlaygroundStore((s) => s.setStackItems);
   const [inputValue, setInputValue] = useState('');
 
   const capacity  = usePlaygroundStore((s) => s.capacity);
@@ -75,8 +77,10 @@ export default function StackControls() {
     const allSteps = pushValues(values, capacity, items);
     loadSteps(allSteps, pushPseudocode);
     play();
-    const finalLast = allSteps[allSteps.length - 1];
-    if (!finalLast.error) setItems((finalLast.view as StackView).items);
+    // keep the values pushed before a "full" error
+    const okSteps = allSteps.filter((s) => !s.error);
+    const lastOk = okSteps[okSteps.length - 1];
+    if (lastOk) setItems((lastOk.view as StackView).items);
     setInputValue('');
   }
 

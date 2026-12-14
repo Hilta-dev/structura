@@ -17,7 +17,7 @@ export const insertAtEndPseudocode: readonly string[] = [
   'DISPLAY "Enter the data you want to insert"',  // 2
   'GET newNode -> data',                           // 3
   'newNode -> next = NULL',                        // 4
-  'IF(head == NULL) THEN //added: empty list',     // 5
+  'IF(head == NULL) THEN',                         // 5
   '   head = newNode',                             // 6
   'ELSE',                                          // 7
   '   temp = head',                                // 8
@@ -33,7 +33,7 @@ export const insertAtPositionPseudocode: readonly string[] = [
   'i = 1',                                                      // 2
   'DISPLAY "Enter the position to insert the data"',           // 3
   'GET position',                                               // 4
-  'IF(position < 1 OR position > listLength) THEN //added',    // 5
+  'IF(position < 1 OR position > listLength) THEN',            // 5
   '   DISPLAY "Invalid position!"',                            // 6
   'ELSE',                                                       // 7
   '   temp = head',                                             // 8
@@ -65,7 +65,7 @@ export const deleteAtBegPseudocode: readonly string[] = [
 export const deleteAtBeginningPseudocode = deleteAtBegPseudocode;
 
 export const deleteAtEndPseudocode: readonly string[] = [
-  'IF(head == NULL) THEN //added',                             // 1
+  'IF(head == NULL) THEN',                                     // 1
   '   DISPLAY "List is empty!"',                              // 2
   'ELSE',                                                      // 3
   '   temp = head',                                           // 4
@@ -84,13 +84,13 @@ export const deleteAtEndPseudocode: readonly string[] = [
 
 export const deleteAtGivenPosPseudocode: readonly string[] = [
   'temp = head',                                               // 1
-  'i = 1 //added: the notes forget to set i',                 // 2
+  'i = 1',                                                     // 2
   'DISPLAY "Enter position where you want to delete"',        // 3
   'GET position',                                              // 4
-  'IF(position < 1 OR position > listLength) THEN //added',   // 5
+  'IF(position < 1 OR position > listLength) THEN',           // 5
   '   DISPLAY "Invalid position!"',                           // 6
   'ELSE',                                                      // 7
-  '   IF(position == 1) THEN //added: same as deleteAtBeg',   // 8
+  '   IF(position == 1) THEN',                                 // 8
   '      deleteAtBeg()',                                       // 9
   '   ELSE',                                                   // 10
   '      WHILE(i < position - 1)',                             // 11

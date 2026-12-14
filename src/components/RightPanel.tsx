@@ -63,11 +63,17 @@ export default function RightPanel({ structure }: Props) {
     setLoading(true);
     setError(null);
 
+    // only the last 19 messages, each cut to 2000 characters
+    const payloadMessages = nextMessages.slice(-19).map((m) => ({
+      ...m,
+      content: m.content.slice(0, 2000),
+    }));
+
     try {
       const res = await fetch('/api/chat', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: nextMessages, snapshot: snap }),
+        body: JSON.stringify({ messages: payloadMessages, snapshot: snap }),
       });
 
       const data = await res.json() as { text?: string; error?: string };
