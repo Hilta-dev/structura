@@ -57,9 +57,17 @@ export default function QueueControls() {
   const play        = usePlaygroundStore((s) => s.play);
   const setCapacity = usePlaygroundStore((s) => s.setCapacity);
 
+  function shouldAutoplay(steps: ReturnType<typeof enqueue>): boolean {
+    if (steps.length === 0) return false;
+    if (steps[steps.length - 1].error) return false;
+    return !(typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
   function commitOp(steps: ReturnType<typeof enqueue>, pseudocode: readonly string[]) {
     loadSteps(steps, pseudocode);
-    play();
+    if (shouldAutoplay(steps)) play();
     const last = steps[steps.length - 1];
     if (!last.error) {
       const v = last.view as QueueView;
@@ -86,7 +94,7 @@ export default function QueueControls() {
       curRear  = v.rear;
     }
     loadSteps(allSteps, enqueuePseudocode);
-    play();
+    if (shouldAutoplay(allSteps)) play();
     // keep the values enqueued before a "full" error
     const okSteps = allSteps.filter((s) => !s.error);
     const lastOk = okSteps[okSteps.length - 1];

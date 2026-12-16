@@ -154,23 +154,28 @@ function PlaygroundPage({
         >
           {/* 3D canvas area — flex-1 so it fills remaining space above caption */}
           <div className="relative flex-1 min-h-0">
-            <div className={`absolute inset-0 ${structure === 'linkedlist' ? '' : 'hidden'}`}>
-              <Canvas camera={{ fov: 50 }}>
-                <LinkedListScene />
-              </Canvas>
-              {/* HTML overlay: memory table, top-right of canvas */}
+            <div className={`absolute inset-0 flex ${structure === 'linkedlist' ? '' : 'hidden'}`}>
+              <div className="relative flex-1 min-w-0">
+                <Canvas camera={{ fov: 50 }}>
+                  <LinkedListScene />
+                </Canvas>
+              </div>
               <MemoryTable />
             </div>
-            <div className={`absolute inset-0 ${structure === 'stack' ? '' : 'hidden'}`}>
-              <Canvas camera={{ fov: 50 }}>
-                <StackScene />
-              </Canvas>
+            <div className={`absolute inset-0 flex ${structure === 'stack' ? '' : 'hidden'}`}>
+              <div className="relative flex-1 min-w-0">
+                <Canvas camera={{ fov: 50 }}>
+                  <StackScene />
+                </Canvas>
+              </div>
               <StackMemoryTable />
             </div>
-            <div className={`absolute inset-0 ${structure === 'queue' ? '' : 'hidden'}`}>
-              <Canvas camera={{ fov: 50 }}>
-                <QueueScene />
-              </Canvas>
+            <div className={`absolute inset-0 flex ${structure === 'queue' ? '' : 'hidden'}`}>
+              <div className="relative flex-1 min-w-0">
+                <Canvas camera={{ fov: 50 }}>
+                  <QueueScene />
+                </Canvas>
+              </div>
               <QueueMemoryTable />
             </div>
           </div>

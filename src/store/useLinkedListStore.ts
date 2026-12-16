@@ -144,8 +144,15 @@ type LLStoreActions = {
   walkGoTo: (index: number) => void;
   walkNext: () => void;
   walkBack: () => void;
+  walkPause: () => void;
   walkToggle: () => void;
 };
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 // helpers
 
@@ -434,7 +441,7 @@ export const useLinkedListStore = create<LLStoreState & LLStoreActions>((set, ge
     set({
       walkSteps:    steps,
       walkBase:     committedList,
-      walkPlaying:  false,
+      walkPlaying:  !last.error && !prefersReducedMotion(),
       walkStarted:  true,
       committedList: committed,
       operationLabel: label,
@@ -456,7 +463,7 @@ export const useLinkedListStore = create<LLStoreState & LLStoreActions>((set, ge
     set({
       walkSteps:    steps,
       walkBase:     committedList,
-      walkPlaying:  false,
+      walkPlaying:  !last.error && !prefersReducedMotion(),
       walkStarted:  true,
       committedList: committed,
       operationLabel: 'Insert at head',
@@ -468,17 +475,28 @@ export const useLinkedListStore = create<LLStoreState & LLStoreActions>((set, ge
     const { walkSteps, pseudocode } = get();
     if (walkSteps.length === 0) return;
     const i = Math.max(0, Math.min(index, walkSteps.length - 1));
-    const atEnd = i === walkSteps.length - 1;
     set({
       ...showStep(walkSteps, i, pseudocode),
       walkStarted: true,
-      ...(atEnd ? { walkPlaying: false } : {}),
+      walkPlaying: false,
     });
   },
 
-  walkNext: () => get().walkGoTo(get().walkIndex + 1),
+  walkNext: () => {
+    const { walkSteps, walkIndex, walkPlaying, pseudocode } = get();
+    if (walkSteps.length === 0) return;
+    const nextIndex = Math.min(walkIndex + 1, walkSteps.length - 1);
+    const atEnd = nextIndex === walkSteps.length - 1;
+    set({
+      ...showStep(walkSteps, nextIndex, pseudocode),
+      walkStarted: true,
+      walkPlaying: atEnd ? false : walkPlaying,
+    });
+  },
 
   walkBack: () => get().walkGoTo(get().walkIndex - 1),
+
+  walkPause: () => set({ walkPlaying: false }),
 
   walkToggle: () => {
     const { walkSteps, walkIndex, walkPlaying } = get();

@@ -36,7 +36,7 @@ function getPointerBadges(nodeId: string, ptrs: LLPointers): string[] {
 // component
 
 export default function MemoryTable() {
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(() => typeof window !== 'undefined' && window.innerWidth < 900);
 
   const listState  = useLinkedListStore((s) => s.listState);
   const walkSteps  = useLinkedListStore((s) => s.walkSteps);
@@ -80,7 +80,7 @@ export default function MemoryTable() {
 
   if (hidden) {
     return (
-      <div style={containerStyle}>
+      <div style={memButtonWrapStyle}>
         <button style={hideBtnStyle} onClick={() => setHidden(false)} title="Show memory table">
           MEM
         </button>
@@ -174,18 +174,26 @@ export default function MemoryTable() {
 // styles
 
 const containerStyle: React.CSSProperties = {
-  position:     'absolute',
-  top:          10,
-  right:        10,
+  flexShrink:   0,
+  alignSelf:    'flex-start',
+  width:        220,
+  margin:       '10px 10px 10px 0',
+  maxHeight:    'calc(100% - 20px)',
+  overflowY:    'auto',
   zIndex:       10,
   background:   'rgba(10,12,16,0.88)',
   border:       '1px solid var(--border)',
   borderRadius: 'var(--r-md)',
   padding:      '8px 10px',
   backdropFilter: 'blur(6px)',
-  minWidth:     140,
-  maxWidth:     220,
   pointerEvents: 'auto',
+};
+
+const memButtonWrapStyle: React.CSSProperties = {
+  position: 'absolute',
+  top:      10,
+  right:    10,
+  zIndex:   10,
 };
 
 const headerRowStyle: React.CSSProperties = {
@@ -286,11 +294,11 @@ function chipStyle(color: string): React.CSSProperties {
 
 /** Panel shell shared by the stack and queue tables. */
 function SlotMemoryTable({ rows }: { rows: SlotRow[] }) {
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(() => typeof window !== 'undefined' && window.innerWidth < 900);
 
   if (hidden) {
     return (
-      <div style={containerStyle}>
+      <div style={memButtonWrapStyle}>
         <button style={hideBtnStyle} onClick={() => setHidden(false)} title="Show memory table">
           MEM
         </button>

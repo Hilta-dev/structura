@@ -23,7 +23,7 @@ export default function Timeline() {
     const ms = 1000 / speed;
     const id = setInterval(() => next(), ms);
     return () => clearInterval(id);
-  }, [isPlaying, speed, next]);
+  }, [isPlaying, speed, next, steps]);
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -35,7 +35,7 @@ export default function Timeline() {
       {/* Prev */}
       <button
         className="btn-icon"
-        onClick={prev}
+        onClick={() => { pause(); prev(); }}
         disabled={total === 0 || currentStep === 0}
         title="Previous step"
       >
@@ -46,7 +46,7 @@ export default function Timeline() {
       <button
         className="btn-primary"
         onClick={isPlaying ? pause : play}
-        disabled={total === 0 || atEnd}
+        disabled={total === 0}
         style={{ width: 28, height: 28, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         title={isPlaying ? 'Pause' : 'Play'}
       >
@@ -56,7 +56,7 @@ export default function Timeline() {
       {/* Next */}
       <button
         className="btn-icon"
-        onClick={next}
+        onClick={() => { pause(); next(); }}
         disabled={total === 0 || atEnd}
         title="Next step"
       >
@@ -69,7 +69,7 @@ export default function Timeline() {
         min={0}
         max={Math.max(0, total - 1)}
         value={currentStep}
-        onChange={(e) => goTo(Number(e.target.value))}
+        onChange={(e) => { pause(); goTo(Number(e.target.value)); }}
         disabled={total === 0}
         className="tm-range"
         style={{ '--pct': total <= 1 ? '0%' : `${(currentStep / (total - 1)) * 100}%` } as React.CSSProperties}

@@ -264,12 +264,7 @@ export default function LinkedListControls() {
   }
 
   function handlePlay() {
-    if (atEnd) {
-      store.walkGoTo(0);
-      setTimeout(() => store.walkToggle(), 50);
-    } else {
-      store.walkToggle();
-    }
+    store.walkToggle();
   }
 
   return (
@@ -334,14 +329,14 @@ export default function LinkedListControls() {
           <button
             className="btn-primary"
             onClick={handlePlay}
-            disabled={total === 0 || atEnd}
+            disabled={total === 0}
             style={{ width: 28, height: 28, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             title={walkPlaying ? 'Pause' : 'Play'}
           >
             {walkPlaying ? '⏸' : '▶'}
           </button>
 
-          <button className="btn-icon" onClick={() => store.walkNext()} disabled={atEnd}
+          <button className="btn-icon" onClick={() => { store.walkPause(); store.walkNext(); }} disabled={atEnd}
             title="Next step">▶|</button>
 
           <input

@@ -51,9 +51,17 @@ export default function StackControls() {
   const play      = usePlaygroundStore((s) => s.play);
   const setCapacity = usePlaygroundStore((s) => s.setCapacity);
 
+  function shouldAutoplay(steps: ReturnType<typeof push>): boolean {
+    if (steps.length === 0) return false;
+    if (steps[steps.length - 1].error) return false;
+    return !(typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
   function commitOperation(steps: ReturnType<typeof push>, pseudocode: readonly string[]) {
     loadSteps(steps, pseudocode);
-    play();
+    if (shouldAutoplay(steps)) play();
     const last = steps[steps.length - 1];
     if (!last.error) setItems((last.view as StackView).items);
   }
@@ -76,7 +84,7 @@ export default function StackControls() {
     if (values.length === 0) return;
     const allSteps = pushValues(values, capacity, items);
     loadSteps(allSteps, pushPseudocode);
-    play();
+    if (shouldAutoplay(allSteps)) play();
     // keep the values pushed before a "full" error
     const okSteps = allSteps.filter((s) => !s.error);
     const lastOk = okSteps[okSteps.length - 1];

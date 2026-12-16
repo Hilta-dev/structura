@@ -78,7 +78,14 @@ export const usePlaygroundStore = create<State & Actions>((set, get) => ({
     set({ currentStep: clamped });
   },
 
-  play: () => set({ isPlaying: true }),
+  play: () => {
+    const { steps, currentStep } = get();
+    if (steps.length > 0 && currentStep >= steps.length - 1) {
+      set({ currentStep: 0, isPlaying: true });
+      return;
+    }
+    set({ isPlaying: true });
+  },
 
   pause: () => set({ isPlaying: false }),
 
