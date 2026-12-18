@@ -21,6 +21,12 @@ type Message = { role: 'user' | 'assistant'; content: string };
 
 type Props = { structure: StructureKind };
 
+function renderBold(text: string) {
+  return text.split('**').map((part, i) =>
+    i % 2 === 1 ? <strong key={i}>{part}</strong> : part,
+  );
+}
+
 // component
 
 export default function RightPanel({ structure }: Props) {
@@ -125,7 +131,7 @@ export default function RightPanel({ structure }: Props) {
               wordBreak:    'break-word',
             }}
           >
-            {m.content}
+            {m.role === 'assistant' ? renderBold(m.content) : m.content}
           </div>
         ))}
 
