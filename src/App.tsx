@@ -38,7 +38,14 @@ function LLPseudocodePanel() {
     ? pseudocode.map((line) => line.replace(/\bnewNode\s*=\s*400\b/, `newNode = ${realAddr}`))
     : pseudocode;
 
-  return <PseudocodePanel pseudocode={displayCode} activeLine={activeLine} />;
+  return (
+    <PseudocodePanel
+      pseudocode={displayCode}
+      activeLine={activeLine}
+      steps={walkSteps}
+      currentStep={walkIndex}
+    />
+  );
 }
 
 const NAV_TABS: { id: Route; label: string }[] = [
