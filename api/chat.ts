@@ -15,30 +15,136 @@ export type ChatRequest = {
 
 export type ChatResponse = { text: string } | { error: string };
 
+// limits
+
+export const MAX_BODY_BYTES = 100 * 1024;
+const MAX_MESSAGES = 40;
+const MAX_MESSAGE_LENGTH = 2000;
+const MAX_PSEUDOCODE_LINES = 40;
+const MAX_TEXT_LENGTH = 200;
+const MAX_VALUES = 100;
+const MAX_VALUE_STRING = 50;
+
+const BODY_KEYS = ['messages', 'snapshot'];
+const MESSAGE_KEYS = ['role', 'content'];
+const SNAPSHOT_KEYS = [
+  'structure',
+  'values',
+  'lastOperation',
+  'stepNumber',
+  'totalSteps',
+  'highlightedLine',
+  'pseudocode',
+  'errorMessage',
+];
+
 // validation
 
-export function validateRequest(body: unknown): ChatRequest | null {
-  if (!body || typeof body !== 'object') return null;
-  const b = body as Record<string, unknown>;
+function hasOnlyKeys(obj: Record<string, unknown>, allowed: string[]): boolean {
+  return Object.keys(obj).every((key) => allowed.includes(key));
+}
 
-  if (!Array.isArray(b.messages)) return null;
-  if (b.messages.length === 0 || b.messages.length > 40) return null;
-  for (const m of b.messages) {
-    if (!m || typeof m !== 'object') return null;
-    const msg = m as Record<string, unknown>;
-    if (msg.role !== 'user' && msg.role !== 'assistant') return null;
-    if (typeof msg.content !== 'string') return null;
-    if (msg.content.length > 2000) return null;
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function isShortText(v: unknown, max: number): v is string {
+  return typeof v === 'string' && v.length <= max;
+}
+
+// string of at most 200 characters, or null, or missing
+function isOptionalText(v: unknown): boolean {
+  return v === undefined || v === null || isShortText(v, MAX_TEXT_LENGTH);
+}
+
+function isNumber(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v);
+}
+
+function isValidValue(v: unknown): boolean {
+  if (isNumber(v)) return true;
+  return isShortText(v, MAX_VALUE_STRING);
+}
+
+export function validateRequest(body: unknown): ChatRequest | null {
+  if (!isObject(body)) return null;
+  if (!hasOnlyKeys(body, BODY_KEYS)) return null;
+
+  if (!Array.isArray(body.messages)) return null;
+  if (body.messages.length === 0 || body.messages.length > MAX_MESSAGES) return null;
+  for (const m of body.messages) {
+    if (!isObject(m)) return null;
+    if (!hasOnlyKeys(m, MESSAGE_KEYS)) return null;
+    if (m.role !== 'user' && m.role !== 'assistant') return null;
+    if (!isShortText(m.content, MAX_MESSAGE_LENGTH)) return null;
   }
 
-  if (!b.snapshot || typeof b.snapshot !== 'object') return null;
-  const snap = b.snapshot as Record<string, unknown>;
-  if (snap.structure !== 'linkedlist' && snap.structure !== 'stack' && snap.structure !== 'queue') return null;
-  if (!Array.isArray(snap.values)) return null;
-  if (typeof snap.stepNumber !== 'number') return null;
-  if (typeof snap.totalSteps !== 'number') return null;
+  if (!isObject(body.snapshot)) return null;
+  const snap = body.snapshot;
+  if (!hasOnlyKeys(snap, SNAPSHOT_KEYS)) return null;
 
-  return b as unknown as ChatRequest;
+  if (snap.structure !== 'linkedlist' && snap.structure !== 'stack' && snap.structure !== 'queue') return null;
+  if (!isNumber(snap.stepNumber)) return null;
+  if (!isNumber(snap.totalSteps)) return null;
+  if (!isNumber(snap.highlightedLine)) return null;
+
+  if (!Array.isArray(snap.pseudocode)) return null;
+  if (snap.pseudocode.length > MAX_PSEUDOCODE_LINES) return null;
+  for (const line of snap.pseudocode) {
+    if (!isShortText(line, MAX_TEXT_LENGTH)) return null;
+  }
+
+  if (!Array.isArray(snap.values)) return null;
+  if (snap.values.length > MAX_VALUES) return null;
+  for (const value of snap.values) {
+    if (!isValidValue(value)) return null;
+  }
+
+  if (!isOptionalText(snap.lastOperation)) return null;
+  if (!isOptionalText(snap.errorMessage)) return null;
+
+  return body as unknown as ChatRequest;
+}
+
+// body reading with a byte cap
+
+export type BodyRead =
+  | { status: 'ok'; text: string }
+  | { status: 'too-large' }
+  | { status: 'error' };
+
+export function readBodyLimited(req: IncomingMessage, limit = MAX_BODY_BYTES): Promise<BodyRead> {
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    let settled = false;
+
+    const finish = (result: BodyRead) => {
+      if (settled) return;
+      settled = true;
+      req.removeListener('data', onData);
+      req.removeListener('end', onEnd);
+      req.removeListener('error', onError);
+      resolve(result);
+    };
+
+    const onData = (chunk: Buffer) => {
+      size += chunk.length;
+      // stop reading as soon as the cap is passed
+      if (size > limit) {
+        finish({ status: 'too-large' });
+        return;
+      }
+      chunks.push(chunk);
+    };
+
+    const onEnd = () => finish({ status: 'ok', text: Buffer.concat(chunks).toString() });
+    const onError = () => finish({ status: 'error' });
+
+    req.on('data', onData);
+    req.on('end', onEnd);
+    req.on('error', onError);
+  });
 }
 
 // system prompt
@@ -118,7 +224,7 @@ export async function handleChat(
   const upstream = 'https://api.meta.ai/v1/chat/completions';
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15_000);
+  const timer = setTimeout(() => controller.abort(), 25_000);
 
   try {
     const res = await fetch(upstream, {
@@ -131,7 +237,7 @@ export async function handleChat(
       body: JSON.stringify({
         model,
         messages:              buildMessages(req),
-        max_completion_tokens: 4000,
+        max_completion_tokens: 2000,
       }),
     });
 
@@ -165,12 +271,24 @@ export async function handleChat(
 
 // rate limit: 20 requests per IP per minute (in-memory)
 
-const RATE_LIMIT     = 20;
-const RATE_WINDOW_MS = 60_000;
+const RATE_LIMIT       = 20;
+const RATE_WINDOW_MS   = 60_000;
+const MAX_RATE_ENTRIES = 1000;
 const hits = new Map<string, { count: number; windowStart: number }>();
+
+// drop IPs whose window has ended
+function pruneHits(now: number): void {
+  for (const [ip, entry] of hits) {
+    if (now - entry.windowStart >= RATE_WINDOW_MS) hits.delete(ip);
+  }
+}
 
 function isRateLimited(ip: string): boolean {
   const now = Date.now();
+
+  // keep the map from growing without limit
+  if (hits.size > MAX_RATE_ENTRIES) pruneHits(now);
+
   const entry = hits.get(ip);
 
   // first request, or the previous window has expired
@@ -183,10 +301,14 @@ function isRateLimited(ip: string): boolean {
   return entry.count > RATE_LIMIT;
 }
 
+function headerValue(req: IncomingMessage, name: string): string {
+  const raw = req.headers[name];
+  const value = Array.isArray(raw) ? raw[0] : raw ?? '';
+  return value.split(',')[0].trim();
+}
+
 function clientIp(req: IncomingMessage): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  const raw = Array.isArray(forwarded) ? forwarded[0] : forwarded ?? '';
-  return raw.split(',')[0].trim() || 'unknown';
+  return headerValue(req, 'x-real-ip') || headerValue(req, 'x-forwarded-for') || 'unknown';
 }
 
 // Vercel serverless export
@@ -204,10 +326,22 @@ export default async function handler(
     return;
   }
 
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
+  const raw = await readBodyLimited(req);
+
+  if (raw.status === 'too-large') {
+    res.writeHead(413, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Request too large.' }));
+    return;
+  }
+
+  if (raw.status === 'error') {
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Invalid request.' }));
+    return;
+  }
+
   let body: unknown;
-  try { body = JSON.parse(Buffer.concat(chunks).toString()); }
+  try { body = JSON.parse(raw.text); }
   catch {
     res.writeHead(400, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: 'Invalid JSON.' }));
